@@ -1,0 +1,42 @@
+[package]
+name = "ITsys"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+actix-web = { version = "4", features = ["macros"] }
+actix-cors = "0.6"
+actix-files = "0.6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_repr = "0.1"
+sqlx = { version = "0.7", features = ["mysql", "runtime-tokio-rustls", "macros", "chrono", "rust_decimal"] }
+rust_decimal = { version = "1", features = ["serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+env_logger = "0.11"
+log = "0.4"
+dotenv = "0.15"
+
+# 图片管理新增依赖
+tokio = { version = "1", features = ["full"] }
+actix-multipart = "0.6"              # 处理文件上传
+futures-util = "0.3"                 # 异步工具
+uuid = { version = "1.0", features = ["v4"] }  # 生成唯一文件名
+image = "0.24"                       # 图片处理（缩略图生成）
+mime_guess = "2.0"                   # MIME类型检测
+s3 = { package = "rust-s3", version = "0.33", default-features = false, features = ["tokio-rustls-tls"] }  # MinIO客户端
+serde_with = "3.0"
+
+# 飞书JSAPI鉴权依赖
+sha1 = "0.10"
+rand = "0.8"
+reqwest = { version = "0.11", features = ["json"] }
+hex = "0.4"
+
+# RBAC认证依赖
+jsonwebtoken = "9"
+sha2 = "0.10"
+urlencoding = "2"
+
+[profile.release]
+opt-level = 3

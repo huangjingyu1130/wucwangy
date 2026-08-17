@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAMS 出库管理系统</title>
+    <link rel="stylesheet" href="css/chuku.css?v=1.0.9">
+    <link rel="stylesheet" href="css/image-upload.css?v=1.0.2"> <!-- 图片上传组件样式 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- 飞书JSAPI -->
+    <script src="https://lf1-cdn-tos.bytegoofy.com/goofy/lark/op/h5-js-sdk-1.5.35.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- 导航栏 -->
+        <nav class="top-nav">
+            <div class="nav-container">
+                <ul class="nav-list">
+                    <li><a href="index.html" class="nav-link"><i class="fas fa-sitemap"></i> 分类管理</a></li>
+                    <li><a href="sku.html" class="nav-link"><i class="fas fa-box"></i> SKU管理</a></li>
+                    <li><a href="caigou.html" class="nav-link"><i class="fas fa-shopping-cart"></i> 采购申请</a></li>
+                    <li><a href="kucun.html" class="nav-link"><i class="fas fa-warehouse"></i> 库存管理</a></li>
+                    <li><a href="chuku.html" class="nav-link active"><i class="fas fa-sign-out-alt"></i> 出库管理</a></li>
+                    <li><a href="user.html" class="nav-link" id="userManageLink"><i class="fas fa-users"></i> 用户管理</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- 手机端底部导航 -->
+        <nav class="mobile-bottom-nav">
+            <ul class="mobile-nav-list">
+                <li class="mobile-nav-item">
+                    <a href="index.html" class="mobile-nav-link">
+                        <i class="fas fa-sitemap"></i>
+                        <span>分类</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="sku.html" class="mobile-nav-link">
+                        <i class="fas fa-box"></i>
+                        <span>SKU</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="caigou.html" class="mobile-nav-link">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span>采购</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="kucun.html" class="mobile-nav-link">
+                        <i class="fas fa-plus-square"></i>
+                        <span>入库</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="chuku.html" class="mobile-nav-link active">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>出库</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="user.html" class="mobile-nav-link">
+                        <i class="fas fa-users"></i>
+                        <span>用户</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+ 
+        <!-- 头部 -->
+        <header class="header">
+            <div class="header-content">
+                <h1><i class="fas fa-sign-out-alt"></i> IAMS 出库管理系统</h1>
+                <div class="header-actions">
+                    <div id="loginSection">
+                        <button class="btn btn-primary" id="loginBtn" onclick="showLoginModal()">
+                            <i class="fas fa-sign-in-alt"></i> 登录
+                        </button>
+                    </div>
+                    <div id="userInfo" class="user-info" style="display: none;">
+                        <span id="userName"></span>
+                        <span id="userRoles" class="user-roles"></span>
+                        <button class="btn btn-secondary btn-sm" onclick="logout()">
+                            <i class="fas fa-sign-out-alt"></i> 退出
+                        </button>
+                    </div>
+                    <button class="btn btn-primary" id="createOutboundBtn">
+                        <i class="fas fa-plus"></i> 创建出库
+                    </button>
+                    <button class="btn btn-secondary" id="refreshOutboundBtn">
+                        <i class="fas fa-sync-alt"></i> 刷新
+                    </button>
+                    <button class="btn btn-info" id="previewTableBtn">
+   <i class="fas fa-eye"></i> 统计信息
+ </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主要内容区域 -->
+        <main class="main-content">
+            <!-- 筛选条件切换按钮（手机端） -->
+            <button class="filter-toggle-btn" id="filterToggleBtn">
+                <i class="fas fa-filter"></i> 筛选条件
+            </button>
+
+           <!-- 筛选区域 -->
+<div class="filter-section" id="filterSection">
+    <div class="filter-row" style="display: flex; gap: 14px; align-items: flex-end;">
+        <!-- 搜索框：占更多空间 -->
+        <div class="filter-group" style="flex: 4; min-width: 280px;">
+            <label for="searchInput" style="font-size: 14px; color: #666; margin-bottom: 4px; display: block;">
+                <i class="fas fa-search"></i> 全部筛选
+            </label>
+            <input type="text" 
+                   id="searchInput" 
+                   class="form-input" 
+                   placeholder="库存批次/SKU/物品名称/申请人/使用者/出库单号"
+                   style="width: 100%; padding: 8px 14px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px;">
+        </div>
+        
+        <!-- 开始日期 -->
+        <div class="filter-group" style="flex: 1; min-width: 130px;">
+            <label style="font-size: 14px; color: #666; margin-bottom: 4px; display: block;">开始日期</label>
+            <input type="date" 
+                   id="startDateFilter" 
+                   class="form-input"
+                   style="width: 100%; padding: 6px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px;">
+        </div>
+        
+        <!-- 结束日期 -->
+        <div class="filter-group" style="flex: 1; min-width: 130px;">
+            <label style="font-size: 14px; color: #666; margin-bottom: 4px; display: block;">结束日期</label>
+            <input type="date" 
+                   id="endDateFilter" 
+                   class="form-input"
+                   style="width: 100%; padding: 6px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px;">
+        </div>
+    </div>
+</div>
+
+            <!-- 出库列表 -->
+            <div class="outbound-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-list"></i> 出库记录列表</h2>
+                    <div class="outbound-stats">
+                        <span class="stat-item">总计: <span id="totalCount">0</span></span>
+                        <span class="stat-item">显示: <span id="displayCount">0</span></span>
+                    </div>
+                </div>
+
+                <!-- 表格 -->
+                <div class="table-container">
+                    <table class="outbound-table" id="outboundTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>出库单号</th>
+                                <th>主图</th>
+                                <th>库存批次</th>
+                                <th>SKU</th>
+                                <th>物品名称</th>
+                                <th>出库数量</th>
+                                <th>申请人</th>
+                                <th>使用者</th>
+                                <th>出库时间</th>
+                                <th>备注</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="outboundTableBody">
+                            <!-- 数据将通过JavaScript动态加载 -->
+                            <tr><td colspan="12" class="text-center text-muted">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 分页控件 -->
+                <div class="pagination" id="pagination">
+                    <button class="btn btn-secondary" id="prevPageBtn" disabled>
+                        <i class="fas fa-chevron-left"></i> 上一页
+                    </button>
+                    <span class="page-info">
+                        第 <span id="currentPage">1</span> 页 / 共 <span id="totalPages">1</span> 页
+                        (共 <span id="totalItems">0</span> 条记录)
+                    </span>
+                    <div class="page-size">
+                        <label for="pageSizeSelect">每页显示：</label>
+                        <select id="pageSizeSelect" class="form-input">
+                            <option value="10">10条</option>
+                            <option value="20" selected>20条</option>
+                            <option value="50">50条</option>
+                            <option value="100">100条</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-secondary" id="nextPageBtn" disabled>
+                        下一页 <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 加载状态 -->
+            <div class="loading" id="loadingSpinner" style="display: none;">
+                <i class="fas fa-spinner fa-spin"></i> 加载中...
+            </div>
+
+            <!-- 空状态 -->
+            <div class="empty-state" id="emptyState" style="display: none;">
+                <i class="fas fa-box-open"></i>
+                <p>暂无出库记录</p>
+                <button class="btn btn-primary" onclick="outboundManager.showAddModal()">
+                    <i class="fas fa-plus"></i> 创建第一个出库记录
+                </button>
+            </div>
+        </main>
+    </div>
+<!-- 表格预览弹窗 -->
+<div class="modal" id="previewTableModal">
+  <div class="modal-content" style="width:90%;max-width:1200px;">
+    <div class="modal-header">
+      <h3><i class="fas fa-table"></i> 出库记录预览</h3>
+      <button class="modal-close" onclick="outboundManager.closePreviewModal()">&times;</button>
+    </div>
+    <div class="modal-body" style="max-height:70vh;overflow:auto;">
+      <div id="previewTableWrapper"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="outboundManager.closePreviewModal()">关闭</button>
+    </div>
+  </div>
+</div>
+    <!-- 创建/编辑出库模态框 -->
+    <div class="modal" id="outboundModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle"><i class="fas fa-plus"></i> 创建出库记录</h3>
+                <button class="modal-close" onclick="outboundManager.closeModal()">&times;</button>
+            </div>
+            <form id="outboundForm" class="modal-body">
+    <input type="hidden" id="outboundId">
+
+    <!-- SKU编码（模糊搜索） -->
+    <div class="form-group autocomplete-wrapper">
+        <label for="outboundSkuCodeInput">SKU 编码 <span class="required">*</span></label>
+        <div class="input-with-scan-btn">
+            <button type="button" class="btn-scan" id="scanSkuCodeBtn" title="扫码">
+                <i class="fas fa-qrcode"></i>
+            </button>
+            <input type="text" 
+                   id="outboundSkuCodeInput" 
+                   class="form-input" 
+                   required 
+                   placeholder="输入SKU编码或物品名称模糊搜索"
+                   autocomplete="off">
+        </div>
+        <div class="autocomplete-list" id="outboundSkuCodeList" style="display:none;"></div>
+        <!-- 隐藏域存储选中的SKU编码 -->
+        <input type="hidden" id="selectedSkuCode" name="sku_code">
+    </div>
+
+    <!-- 物品名称展示（只读，用于确认） -->
+    <div class="form-group">
+        <label>物品名称</label>
+        <div id="outboundSkuName" class="form-static" style="color: #666; padding: 8px; background: #f5f5f5; border-radius: 4px;">-</div>
+    </div>
+
+    <!-- 可用库存展示（只读，用于参考） -->
+    <div class="form-group">
+        <label>可用库存</label>
+        <div id="outboundAvailableQty" class="form-static" style="color: #666; padding: 8px; background: #f5f5f5; border-radius: 4px;">搜索SKU后显示</div>
+    </div>
+
+    <!-- 出库数量（默认1） -->
+    <div class="form-group">
+        <label for="outboundQty">出库数量 <span class="required">*</span></label>
+        <input type="number" 
+               id="outboundQty" 
+               class="form-input" 
+               required 
+               min="1" 
+               value="1" 
+               placeholder="请输入出库数量">
+    </div>
+
+    <!-- 申请人 -->
+    <div class="form-group">
+        <label for="outboundApplicant">申请人 <span class="required">*</span></label>
+        <input type="text" 
+               id="outboundApplicant" 
+               class="form-input" 
+               required 
+               placeholder="请输入申请人姓名">
+    </div>
+
+    <!-- 使用者 -->
+    <div class="form-group">
+        <label for="outboundUser">使用者</label>
+        <input type="text" 
+               id="outboundUser" 
+               class="form-input" 
+               placeholder="使用者（默认同申请人）">
+    </div>
+
+    <!-- 保留图片上传组件（如果需要） -->
+    <!-- <div id="outbound-image-upload"></div> -->
+</form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="outboundManager.closeModal()">取消</button>
+                <button type="submit" form="outboundForm" class="btn btn-primary" id="submitBtn">
+                    <i class="fas fa-save"></i> 保存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 出库详情模态框 -->
+    <div class="modal" id="detailModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-eye"></i> 出库记录详情</h3>
+                <button class="modal-close" onclick="outboundManager.closeDetailModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="detailContent">
+                    <!-- 详情内容将在这里显示 -->
+                    <div class="text-center text-muted">加载中...</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="outboundManager.closeDetailModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 统计信息模态框 -->
+    <div class="modal" id="statsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-chart-bar"></i> 出库统计信息</h3>
+                <button class="modal-close" onclick="outboundManager.closeStatsModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="filter-group-row">
+                    <div class="filter-group filter-group-inline">
+                        <label>开始日期</label>
+                        <input type="date" id="statsStartDate" class="form-input">
+                    </div>
+                    <div class="filter-group filter-group-inline">
+                        <label>结束日期</label>
+                        <input type="date" id="statsEndDate" class="form-input">
+                    </div>
+                    <div class="filter-group filter-group-inline">
+                        <label>申请人</label>
+                        <input type="text" id="statsApplicant" class="form-input" placeholder="留空统计全部">
+                    </div>
+                </div>
+                <div class="stats-summary">
+                    <div class="stat-item">总记录数：<span id="statsTotalRecords">0</span></div>
+                    <div class="stat-item">总出库数量：<span id="statsTotalQty">0</span></div>
+                    <div class="stat-item">申请人数量：<span id="statsApplicants">0</span></div>
+                    <div class="stat-item">使用者数量：<span id="statsExecutors">0</span></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-info" id="refreshStatsBtn">
+                    <i class="fas fa-sync-alt"></i> 刷新统计
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="outboundManager.closeStatsModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认模态框（完善警告提示） -->
+    <div class="modal" id="deleteModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-triangle text-danger"></i> 确认删除</h3>
+                <button class="modal-close" onclick="outboundManager.closeDeleteModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>确定要删除出库记录 "<span id="deleteItemName"></span>" 吗？</p>
+                <p id="deleteWarning" class="text-warning"><i class="fas fa-info-circle"></i> 警告：删除后不会恢复库存，仅建议删除错误创建的记录！</p>
+                <p class="text-danger"><i class="fas fa-exclamation-circle"></i> 此操作不可撤销，将永久删除该出库记录！</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="outboundManager.closeDeleteModal()">取消</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+                    <i class="fas fa-trash"></i> 确认删除
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 消息提示 -->
+    <div class="toast" id="toast">
+        <div class="toast-content">
+            <span class="toast-icon"></span>
+            <span class="toast-message"></span>
+        </div>
+    </div>
+
+    <!-- 继续出库确认弹窗 -->
+    <div class="modal" id="continueOutboundModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3><i class="fas fa-question-circle text-primary"></i> 出库完成</h3>
+                <button class="modal-close" onclick="outboundManager.closeContinueOutboundModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size: 1.1em; line-height: 1.6;">是否继续出库？</p>
+            </div>
+            <div class="modal-footer" style="justify-content: center; gap: 1rem;">
+                <button type="button" class="btn btn-secondary" onclick="outboundManager.handleContinueOutbound(false)" style="min-width: 100px;">
+                    <i class="fas fa-times"></i> 否，退出
+                </button>
+                <button type="button" class="btn btn-primary" onclick="outboundManager.handleContinueOutbound(true)" style="min-width: 100px;">
+                    <i class="fas fa-check"></i> 是，继续
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 错误提示模态框 -->
+    <div class="modal" id="errorModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-circle text-danger"></i> 操作失败</h3>
+                <button class="modal-close" onclick="outboundManager.closeErrorModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="errorModalMessage" class="text-danger" style="font-size: 1.1em; line-height: 1.6;"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="outboundManager.closeErrorModal()">
+                    <i class="fas fa-check"></i> 确定
+                </button>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.mini.min.js"></script>
+    <script src="js/env-config.js?v=1.0.6"></script>
+    <script src="js/api.js?v=1.0.7"></script>
+    <script src="js/image-upload.js?v=1.0.2"></script>
+    <script src="js/chuku.js?v=1.0.6"></script>
+    <script>
+        // 检查登录状态
+        function checkLoginStatus() {
+            const apiClient = window.apiClient;
+            if (!apiClient.isLoggedIn()) {
+                document.getElementById('loginSection').style.display = 'block';
+                document.getElementById('userInfo').style.display = 'none';
+                return false;
+            }
+            const user = apiClient.getCurrentUserInfo();
+            if (user) {
+                document.getElementById('loginSection').style.display = 'none';
+                document.getElementById('userInfo').style.display = 'flex';
+                document.getElementById('userName').textContent = user.real_name || user.username;
+                if (user.roles && user.roles.length > 0) {
+                    document.getElementById('userRoles').textContent = user.roles.join(', ');
+                }
+            }
+            return true;
+        }
+
+        window.logout = function() {
+            const apiClient = window.apiClient;
+            apiClient.logout();
+            document.getElementById('loginSection').style.display = 'block';
+            document.getElementById('userInfo').style.display = 'none';
+        };
+
+        // 手机端筛选条件折叠
+        document.addEventListener('DOMContentLoaded', function() {
+            checkLoginStatus();
+            const filterToggleBtn = document.getElementById('filterToggleBtn');
+            const filterSection = document.getElementById('filterSection');
+            
+            if (filterToggleBtn && filterSection) {
+                filterToggleBtn.addEventListener('click', function() {
+                    filterSection.classList.toggle('show');
+                    const icon = filterToggleBtn.querySelector('i');
+                    if (filterSection.classList.contains('show')) {
+                        icon.classList.remove('fa-filter');
+                        icon.classList.add('fa-times');
+                        filterToggleBtn.innerHTML = '<i class="fas fa-times"></i> 收起筛选';
+                    } else {
+                        icon.classList.remove('fa-times');
+                        icon.classList.add('fa-filter');
+                        filterToggleBtn.innerHTML = '<i class="fas fa-filter"></i> 筛选条件';
+                    }
+                });
+            }
+        });
+    </script>
+
+    <!-- 登录弹窗 -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3><i class="fas fa-sign-in-alt"></i> 登录</h3>
+                <button class="modal-close" onclick="closeLoginModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="loginError" class="alert alert-error" style="display: none;"></div>
+                <div class="form-group">
+                    <label for="loginUsername">用户名</label>
+                    <input type="text" id="loginUsername" class="form-input" placeholder="请输入用户名">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">密码</label>
+                    <input type="password" id="loginPassword" class="form-input" placeholder="请输入密码">
+                </div>
+                <button type="button" class="btn btn-primary" style="width: 100%;" onclick="doLogin()">
+                    <i class="fas fa-sign-in-alt"></i> 登录
+                </button>
+                <p style="text-align: center; margin-top: 12px; font-size: 14px; color: #666;">
+                    还没有账号？<a href="register.html" style="color: #667eea; text-decoration: none;">立即注册</a>
+                </p>
+                <div class="divider" style="margin: 16px 0;"><span>或</span></div>
+                <button type="button" class="feishu-btn" style="width: 100%;" onclick="loginWithFeishu()">
+                    <i class="fas fa-comments"></i> 飞书账号登录
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/login.js?v=1.0.1"></script>
+</body>
+</html>

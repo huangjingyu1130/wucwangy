@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAMS 库存管理系统</title>
+    <link rel="stylesheet" href="css/kucun.css?v=1.0.7">
+    <link rel="stylesheet" href="css/image-upload.css?v=1.0.2">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- 飞书JSAPI -->
+    <script src="https://lf1-cdn-tos.bytegoofy.com/goofy/lark/op/h5-js-sdk-1.5.35.js"></script>
+    <style>
+        /* 新增锁定状态标签样式 */
+        .lock-status-0 { color: #28a745; } /* 未锁定-绿色 */
+        .lock-status-1 { color: #ffc107; } /* 锁定1级-黄色 */
+        .lock-status-2 { color: #dc3545; } /* 锁定2级-红色 */
+        .badge {
+            display: inline-block;
+            padding: 0.25em 0.4em;
+            border-radius: 0.25rem;
+            font-size: 75%;
+            font-weight: 700;
+            line-height: 1;
+            text-align: center;
+            white-space: nowrap;
+            vertical-align: baseline;
+        }
+        .form-input.is-invalid { border: 1px solid #dc3545; }
+        .required { color: #dc3545; }
+        
+        /* 标签切换样式 */
+        .tab-container {
+            display: flex;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .tab-btn {
+            padding: 0.75rem 1.5rem;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #666;
+            transition: all 0.3s ease;
+        }
+        .tab-btn.active {
+            border-bottom-color: #2c3e50;
+            color: #2c3e50;
+        }
+        .tab-btn:hover:not(.active) {
+            border-bottom-color: #ddd;
+            color: #333;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 导航栏 -->
+        <nav class="top-nav">
+            <div class="nav-container">
+                <ul class="nav-list">
+                    <li><a href="index.html" class="nav-link"><i class="fas fa-sitemap"></i> 分类管理</a></li>
+                    <li><a href="sku.html" class="nav-link"><i class="fas fa-box"></i> SKU管理</a></li>
+                    <li><a href="caigou.html" class="nav-link"><i class="fas fa-shopping-cart"></i> 采购申请</a></li>
+                    <li><a href="kucun.html" class="nav-link active"><i class="fas fa-warehouse"></i> 库存管理</a></li>
+                    <li><a href="chuku.html" class="nav-link"><i class="fas fa-sign-out-alt"></i> 出库管理</a></li>
+                    <li><a href="user.html" class="nav-link" id="userManageLink"><i class="fas fa-users"></i> 用户管理</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- 手机端底部导航 -->
+        <nav class="mobile-bottom-nav">
+            <ul class="mobile-nav-list">
+                <li class="mobile-nav-item">
+                    <a href="index.html" class="mobile-nav-link">
+                        <i class="fas fa-sitemap"></i>
+                        <span>分类</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="sku.html" class="mobile-nav-link">
+                        <i class="fas fa-box"></i>
+                        <span>SKU</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="caigou.html" class="mobile-nav-link">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span>采购</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="kucun.html" class="mobile-nav-link active">
+                        <i class="fas fa-plus-square"></i>
+                        <span>入库</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="chuku.html" class="mobile-nav-link">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>出库</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="user.html" class="mobile-nav-link">
+                        <i class="fas fa-users"></i>
+                        <span>用户</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- 头部 -->
+        <header class="header">
+            <div class="header-content">
+                <h1><i class="fas fa-warehouse"></i> IAMS 库存管理系统</h1>
+                <div class="header-actions">
+                    <div id="loginSection">
+                        <button class="btn btn-primary" id="loginBtn" onclick="showLoginModal()">
+                            <i class="fas fa-sign-in-alt"></i> 登录
+                        </button>
+                    </div>
+                    <div id="userInfo" class="user-info" style="display: none;">
+                        <span id="userName"></span>
+                        <span id="userRoles" class="user-roles"></span>
+                        <button class="btn btn-secondary btn-sm" onclick="logout()">
+                            <i class="fas fa-sign-out-alt"></i> 退出
+                        </button>
+                    </div>
+                    <button class="btn btn-primary" id="addInventoryBtn">
+                        <i class="fas fa-plus"></i> 新增入库记录
+                    </button>
+                    <button class="btn btn-success" id="importInventoryBtn">
+                        <i class="fas fa-file-excel"></i> Excel导入
+                    </button>
+
+                    <button class="btn btn-secondary" id="showLowStockBtn">
+                        <i class="fas fa-exclamation-triangle"></i> 低库存预警
+                    </button>
+                    <button class="btn btn-secondary" id="showSkuSummaryBtn">
+                        <i class="fas fa-list-ol"></i> SKU汇总
+                    </button>
+                    <button class="btn btn-secondary" id="refreshBtn">
+                        <i class="fas fa-sync-alt"></i> 刷新
+                    </button>
+                    <button class="btn btn-info" id="exportInventoryBtn">
+                    <i class="fas fa-file-export"></i> 导出
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主要内容区域 -->
+        <main class="main-content">
+            <!-- 功能切换标签 -->
+            <div class="tab-container">
+                <button class="tab-btn active" data-tab="general-materials-tab">
+                    <i class="fas fa-boxes"></i> 通用物资
+                </button>
+                <button class="tab-btn" data-tab="workbench-materials-tab">
+                    <i class="fas fa-tools"></i> 操作台物资
+                </button>
+            </div>
+
+            <!-- 筛选条件切换按钮（手机端） -->
+            <button class="filter-toggle-btn" id="filterToggleBtn">
+                <i class="fas fa-filter"></i> 筛选条件
+            </button>
+
+            <!-- 通用物资标签页 -->
+            <div class="tab-content active" id="general-materials-tab">
+                <!-- 筛选区域 -->
+                <div class="filter-section" id="filterSection">
+                <div class="filter-row">
+                    <div class="filter-group" style="flex: 2;">
+                        <label><i class="fas fa-search"></i> 全部筛选</label>
+                        <input type="text" id="searchInput" class="form-input" placeholder="输入SKU编号/物品名称/库位/采购单号/库存编号搜索">
+                    </div>
+                    <div class="filter-group">
+                        <label>地域</label>
+                        <select id="regionFilter" class="form-select">
+                            <option value="">全部地域</option>
+                        </select>
+                    </div>
+                    <div class="filter-group" style="flex: 1 1 auto;">
+                        <label>按分类筛选：</label>
+                        <div class="cascade-select-group">
+                            <select id="filter-category-level1" class="form-select cascade-select"><option value="">一级分类</option></select>
+                            <select id="filter-category-level2" class="form-select cascade-select" disabled><option value="">二级分类</option></select>
+                            <select id="filter-category-level3" class="form-select cascade-select" disabled><option value="">三级分类</option></select>
+                            <input type="hidden" id="filterSelectedCategoryId" value=""><!-- 移除四级分类 -->
+                        </div>
+                        <input type="hidden" id="filterSelectedCategoryId" value="">
+                    </div>
+                    <div class="filter-group">
+                        <label>质检</label>
+                        <select id="qcTypeFilter" class="form-select">
+                            <option value="">全部</option>
+                            <option value="0">仓库质检</option>
+                            <option value="1">免检</option>
+                            <option value="2">预检</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>库存</label>
+                        <select id="hasStockFilter" class="form-select">
+                            <option value="">全部</option>
+                            <option value="true">有库存</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>锁定</label>
+                        <select id="lockStatusFilter" class="form-select">
+                            <option value="">全部</option>
+                            <option value="0">未锁定</option>
+                            <option value="1">锁定1级</option>
+                            <option value="2">锁定2级</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>开始日期</label>
+                        <input type="date" id="startDateFilter" class="form-input">
+                    </div>
+                    <div class="filter-group">
+                        <label>结束日期</label>
+                        <input type="date" id="endDateFilter" class="form-input">
+                    </div>
+                    <div class="filter-group" style="flex: 0;">
+                        <label>&nbsp;</label>
+                        <button class="btn btn-secondary" id="resetBtn">
+                            <i class="fas fa-eraser"></i> 重置
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 库存统计 -->
+            <div class="stats-section">
+                <div class="stats-header">
+                    <h3><i class="fas fa-chart-pie"></i> 库存统计</h3>
+                    <button class="btn btn-secondary" id="refreshStatsBtn">
+                        <i class="fas fa-sync-alt"></i> 刷新统计
+                    </button>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-title">总批次数</div>
+                        <div class="stat-value" id="totalBatches">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">总入库数量</div>
+                        <div class="stat-value" id="totalReceivedQty">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">当前总库存</div>
+                        <div class="stat-value" id="totalCurrentQty">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">总出库数量</div>
+                        <div class="stat-value" id="totalOutboundQty">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">库存周转率</div>
+                        <div class="stat-value" id="utilizationRate">0%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">零库存批次</div>
+                        <div class="stat-value" id="zeroStockBatches">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">活跃批次</div>
+                        <div class="stat-value" id="activeBatches">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">锁定批次</div>
+                        <div class="stat-value" id="lockedBatches">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 库存列表 -->
+            <div class="inventory-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-boxes"></i> 库存记录列表</h2>
+                </div>
+                
+                <div class="table-container">
+                    <table class="inventory-table" id="inventoryTable">
+                        <thead>
+                            <tr>
+                                <th>库存ID</th>
+                                <th>库存编号</th>
+                                <th>SKU编号</th>
+                                <th>物品名称</th>
+                                <th class="mobile-hide">主图</th>
+                                <th>地域</th>
+                                <th>库位</th>
+                                <th>入库数量</th>
+                                <th>当前库存</th>
+                                <th>质检类型</th>
+                                <th>锁定状态</th>
+                                <th class="mobile-hide">采购单号</th>
+                                <th>入库人</th>
+                                <th>入库时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryTableBody">
+                            <!-- 数据将通过JavaScript动态加载 -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 分页控件 -->
+                <div class="pagination" id="pagination">
+                    <button class="btn btn-secondary" id="prevPage" disabled>
+                        <i class="fas fa-chevron-left"></i> 上一页
+                    </button>
+                    <span class="page-info">
+                        第 <span id="currentPage">1</span> 页 / 共 <span id="totalPages">1</span> 页
+                        (共 <span id="totalItems">0</span> 条记录)
+                    </span>
+                    <div class="page-size">
+                        <label for="pageSizeSelect">每页显示：</label>
+                        <select id="pageSizeSelect" class="form-input">
+                            <option value="10">10条</option>
+                            <option value="20" selected>20条</option>
+                            <option value="50">50条</option>
+                            <option value="100">100条</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-secondary" id="nextPage" disabled>
+                        下一页 <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+
+                <!-- 加载状态 -->
+                <div class="loading" id="loadingSpinner" style="display: none;">
+                    <i class="fas fa-spinner fa-spin"></i> 加载库存数据中...
+                </div>
+
+                <!-- 空状态 -->
+                <div class="empty-state" id="emptyState" style="display: none;">
+                    <i class="fas fa-box-open"></i>
+                    <p>暂无库存记录</p>
+                    <button class="btn btn-primary" onclick="showAddInventory()">
+                        <i class="fas fa-plus"></i> 创建第一个入库记录
+                    </button>
+                </div>
+            </div>
+
+            <!-- 操作台物资标签页 -->
+            <div class="tab-content" id="workbench-materials-tab">
+                <!-- 操作台物资筛选区域 -->
+                <div class="filter-section" id="workbenchFilterSection">
+                    <div class="filter-row">
+                        <div class="filter-group" style="flex: 2;">
+                            <label><i class="fas fa-search"></i> 全部筛选</label>
+                            <input type="text" id="workbenchSearchInput" class="form-input" placeholder="输入SKU编号/物品名称/库位/采购单号/库存编号搜索">
+                        </div>
+                        <div class="filter-group">
+                            <label>地域</label>
+                            <select id="workbenchRegionFilter" class="form-select">
+                                <option value="">全部地域</option>
+                            </select>
+                        </div>
+                        <div class="filter-group" style="flex: 1 1 auto;">
+                            <label>按分类筛选：</label>
+                            <div class="cascade-select-group">
+                                <select id="workbench-filter-category-level1" class="form-select cascade-select"><option value="">一级分类</option></select>
+                                <select id="workbench-filter-category-level2" class="form-select cascade-select" disabled><option value="">二级分类</option></select>
+                                <select id="workbench-filter-category-level3" class="form-select cascade-select" disabled><option value="">三级分类</option></select>
+                            </div>
+                        </div>
+                        <div class="filter-group">
+                            <label>质检</label>
+                            <select id="workbenchQcTypeFilter" class="form-select">
+                                <option value="">全部</option>
+                                <option value="0">仓库质检</option>
+                                <option value="1">免检</option>
+                                <option value="2">预检</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>库存</label>
+                            <select id="workbenchHasStockFilter" class="form-select">
+                                <option value="">全部</option>
+                                <option value="true">有库存</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>锁定</label>
+                            <select id="workbenchLockStatusFilter" class="form-select">
+                                <option value="">全部</option>
+                                <option value="0">未锁定</option>
+                                <option value="1">锁定1级</option>
+                                <option value="2">锁定2级</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>开始日期</label>
+                            <input type="date" id="workbenchStartDateFilter" class="form-input">
+                        </div>
+                        <div class="filter-group">
+                            <label>结束日期</label>
+                            <input type="date" id="workbenchEndDateFilter" class="form-input">
+                        </div>
+                        <div class="filter-group" style="flex: 0;">
+                            <label>&nbsp;</label>
+                            <button class="btn btn-secondary" id="workbenchResetBtn">
+                                <i class="fas fa-eraser"></i> 重置
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 操作台物资统计 -->
+                <div class="stats-section">
+                    <div class="stats-header">
+                        <h3><i class="fas fa-chart-pie"></i> 库存统计</h3>
+                        <button class="btn btn-secondary" id="workbenchRefreshStatsBtn">
+                            <i class="fas fa-sync-alt"></i> 刷新统计
+                        </button>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-title">总批次数</div>
+                            <div class="stat-value" id="workbenchTotalBatches">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-title">总入库数量</div>
+                            <div class="stat-value" id="workbenchTotalReceivedQty">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-title">当前总库存</div>
+                            <div class="stat-value" id="workbenchTotalCurrentQty">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-title">总出库数量</div>
+                            <div class="stat-value" id="workbenchTotalOutboundQty">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-title">零库存批次</div>
+                            <div class="stat-value" id="workbenchZeroStockBatches">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-title">活跃批次</div>
+                            <div class="stat-value" id="workbenchActiveBatches">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-title">锁定批次</div>
+                            <div class="stat-value" id="workbenchLockedBatches">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 操作台物资列表 -->
+                <div class="inventory-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-tools"></i> 操作台物资列表</h2>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="inventory-table" id="workbenchInventoryTable">
+                            <thead>
+                                <tr>
+                                    <th>库存ID</th>
+                                    <th>库存编号</th>
+                                    <th>SKU编号</th>
+                                    <th>物品名称</th>
+                                    <th class="mobile-hide">主图</th>
+                                    <th>地域</th>
+                                    <th>库位</th>
+                                    <th>入库数量</th>
+                                    <th>当前库存</th>
+                                    <th>质检类型</th>
+                                    <th>锁定状态</th>
+                                    <th class="mobile-hide">采购单号</th>
+                                    <th>入库人</th>
+                                    <th>入库时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="workbenchInventoryTableBody">
+                                <!-- 数据将通过JavaScript动态加载 -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 分页控件 -->
+                    <div class="pagination" id="workbenchPagination">
+                        <button class="btn btn-secondary" id="workbenchPrevPage" disabled>
+                            <i class="fas fa-chevron-left"></i> 上一页
+                        </button>
+                        <span class="page-info">
+                            第 <span id="workbenchCurrentPage">1</span> 页 / 共 <span id="workbenchTotalPages">1</span> 页
+                            (共 <span id="workbenchTotalItems">0</span> 条记录)
+                        </span>
+                        <div class="page-size">
+                            <label for="workbenchPageSizeSelect">每页显示：</label>
+                            <select id="workbenchPageSizeSelect" class="form-input">
+                                <option value="10">10条</option>
+                                <option value="20" selected>20条</option>
+                                <option value="50">50条</option>
+                                <option value="100">100条</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-secondary" id="workbenchNextPage" disabled>
+                            下一页 <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+
+                    <!-- 加载状态 -->
+                    <div class="loading" id="workbenchLoadingSpinner" style="display: none;">
+                        <i class="fas fa-spinner fa-spin"></i> 加载库存数据中...
+                    </div>
+
+                    <!-- 空状态 -->
+                    <div class="empty-state" id="workbenchEmptyState" style="display: none;">
+                        <i class="fas fa-tools"></i>
+                        <p>暂无操作台物资记录</p>
+                        <button class="btn btn-primary" onclick="showAddInventory()">
+                            <i class="fas fa-plus"></i> 创建第一个入库记录
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 新增/编辑库存模态框 -->
+    <div class="modal" id="inventoryModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle"><i class="fas fa-plus"></i> 新增入库记录</h3>
+                <button class="modal-close" onclick="inventoryManager.closeAllModals()">&times;</button>
+            </div>
+            <form id="inventoryForm" class="modal-body">
+                <input type="hidden" id="inventoryId">
+                
+                <!-- 原来两层，现在合并成一层 -->
+<div class="form-group" style="position:relative;">
+  <label for="skuCodeInput">SKU 编号（可选）</label>
+  <div class="input-with-scan-btn">
+    <button type="button" class="btn-scan" id="scanSkuCodeBtn" title="扫码">
+        <i class="fas fa-qrcode"></i>
+    </button>
+    <input type="text"
+           id="skuCodeInput"
+           placeholder="输入编号或名称自动搜索（可选）"
+           autocomplete="off">
+  </div>
+  <input type="hidden" id="skuCode" value="">
+
+  <div id="skuAutocompleteList" class="autocomplete-list" style="display:none;"></div>
+</div>
+<div class="form-group" id="workbenchItemNameGroup" style="display: none;">
+    <label for="workbenchItemName">物品名称 <span class="required">*</span></label>
+    <input type="text" id="workbenchItemName" class="form-input" placeholder="操作台物资请输入物品名称">
+    <small class="form-help">若已选SKU则自动填充，未选SKU请手动输入</small>
+</div>
+
+                <!-- 新增：地域选择（必填） -->
+                <div class="form-group">
+                    <label for="regionId">地域（根据库位自动填充） <span class="required">*</span></label>
+                    <select id="regionId" class="form-input" required>
+                        <option value="">请选择库存所在地域</option>
+                        <!-- 选项通过JS动态加载 -->
+                    </select>
+                    <small class="form-help">库存必须归属一个地域（仓库）</small>
+                </div>
+                <div class="form-group mobile-hide">
+    <label for="qcType">质检类型</label>
+    <select id="qcType" class="form-input">
+        <option value="0">仓库质检（入库后需质检）</option>
+        <option value="1">免检（行政/成品类）</option>
+        <option value="2">预检（代工厂已检测）</option>
+    </select>
+    <small id="qcTypeHelp" class="form-help">确定入库质检方式，保存后不可修改</small>
+</div>
+
+                <!-- 分类选择器（调整为三级） -->
+                <div class="form-group mobile-hide">
+                    <label>分类</label>
+                    <div class="cascade-select-group">
+                        <select id="form-category-level1" class="form-select cascade-select">
+                            <option value="">一级分类</option>
+                        </select>
+                        <select id="form-category-level2" class="form-select cascade-select" disabled>
+                            <option value="">二级分类</option>
+                        </select>
+                        <select id="form-category-level3" class="form-select cascade-select" disabled>
+                            <option value="">三级分类</option>
+                        </select>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="inventoryManager.resetFormCategorySelection()">重置</button>
+                    </div>
+                    <input type="hidden" id="selectedCategoryId" name="category_id" value="">
+                    <small class="form-help">可选择任意级别的分类，优先从SKU继承</small>
+                </div>
+
+                <!-- 手机端拍照按钮 -->
+                <div class="form-group mobile-only">
+                    <button type="button" class="btn-camera" id="takePhotoBtn" title="拍照识别">
+                        <i class="fas fa-camera"></i> 拍照识别主图
+                    </button>
+                </div>
+
+                <div class="form-group" style="position: relative;">
+                    <label for="location">库位</label>
+                    <div class="input-with-scan-btn">
+                        <button type="button" class="btn-scan" id="scanLocationBtn" title="扫码">
+                            <i class="fas fa-qrcode"></i>
+                        </button>
+                        <select id="location" class="form-input" onchange="inventoryManager.handleLocationChange(this.value)">
+                            <option value="">请选择库位</option>
+                            <option value="A区">A区</option>
+                            <option value="B区">B区</option>
+                            <option value="操作台">操作台</option>
+                        </select>
+                    </div>
+                    <div id="locationAutocompleteList" class="autocomplete-list" style="display: none;"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="receivedBy">入库人</label>
+                    <input type="text" id="receivedBy" class="form-input" placeholder="可选，填写入库人姓名">
+                </div>
+
+                <div id="receivedQtyContainer">
+                    <label for="receivedQty">入库数量 <span class="required">*</span></label>
+                    <input type="number" id="receivedQty" class="form-input" required min="1" placeholder="请输入大于0的数量">
+                </div>
+
+                <div class="form-group">
+  <label for="poCodeSelect">采购单号</label>
+  <select id="poCodeSelect" class="form-input">
+    <option value="">-- 请输入SKU后自动加载 --</option>
+  </select>
+  <small id="poHelp" class="form-help">输入SKU后自动列出可入库采购单</small>
+</div>
+<!-- 后端仍用原来字段 -->
+<input type="hidden" id="poCode" name="po_code">
+                <div class="form-group mobile-hide">
+                    <label for="notes">备注</label>
+                    <textarea id="notes" class="form-input" rows="3" placeholder="可选，输入库存备注信息"></textarea>
+                </div>
+
+                <!-- 图片上传组件 -->
+                <div id="inventory-image-upload"></div>
+                <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="inventoryManager.closeAllModals()">取消</button>
+                <button type="submit"  class="btn btn-primary" id="submitBtn">
+                    <i class="fas fa-save"></i> 保存
+                </button>
+            </div>
+            </form>
+        </div>
+    </div>
+            
+
+
+    <!-- 库存详情模态框 -->
+    <div class="modal" id="detailModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-info-circle"></i> 库存详情</h3>
+                <button class="modal-close" onclick="inventoryManager.closeAllModals()">&times;</button>
+            </div>
+            <div class="modal-body" id="detailContainer">
+                <!-- 图片展示区域 -->
+                <div class="detail-row full-width" id="detailImagesSection">
+                    <span class="detail-label">库存图片：</span>
+                    <div id="detailImagesContainer" class="detail-images-wrapper">
+                        <!-- 动态渲染图片轮播 -->
+                    </div>
+                </div>
+                
+                <div class="detail-row">
+                    <span class="detail-label">库存ID：</span>
+                    <span class="detail-value" id="detailId"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">库存编号：</span>
+                    <span class="detail-value" id="detailCode"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">SKU编号：</span>
+                    <span class="detail-value" id="detailSkuCode"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">物品名称：</span>
+<span class="detail-value" id="detailSkuName"></span>
+
+                </div>
+                <div class="detail-row">
+    <span class="detail-label">分类：</span>
+    <span class="detail-value" id="detailCategory"></span>
+</div>
+                <div class="detail-row">
+                    <span class="detail-label">地域：</span>
+                    <span class="detail-value" id="detailRegion"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">库位：</span>
+                    <span class="detail-value" id="detailLocation"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">入库数量：</span>
+                    <span class="detail-value" id="detailReceivedQty"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">当前库存：</span>
+                    <span class="detail-value" id="detailCurrentQty"></span>
+                </div>
+                <div class="detail-row">
+    <span class="detail-label">质检类型：</span>
+    <span class="detail-value" id="detailQcType"></span>
+</div>
+                <div class="detail-row">
+                    <span class="detail-label">锁定状态：</span>
+                    <span class="detail-value" id="detailLockStatus"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">采购单号：</span>
+                    <span class="detail-value" id="detailPoCode"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">入库时间：</span>
+                    <span class="detail-value" id="detailCreatedAt"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">备注：</span>
+                    <span class="detail-value" id="detailNotes"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="inventoryManager.closeAllModals()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认模态框 -->
+    <div class="modal" id="deleteModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-triangle text-danger"></i> 确认删除</h3>
+                <button class="modal-close" onclick="inventoryManager.closeAllModals()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>确定要删除库存记录 "<span id="deleteItemName"></span>" 吗？</p>
+                <p>当前库存: <span id="deleteItemStock"></span></p>
+                <p>锁定状态: <span id="deleteItemLockStatus" class="badge"></span></p>
+                <p class="text-warning"><i class="fas fa-info-circle"></i> 只有库存为0且未锁定的记录才能删除，此操作不可撤销。</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="inventoryManager.closeAllModals()">取消</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+                    <i class="fas fa-trash"></i> 确认删除
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 库存出库模态框 -->
+    <div class="modal" id="outboundModal">
+        <div class="modal-content">
+            <!-- <div class="modal-header">
+                <h3><i class="fas fa-arrow-down"></i> 库存出库</h3>
+                <button class="modal-close" onclick="inventoryManager.closeOutboundModal()">&times;</button>
+            </div> -->
+            <form id="outboundForm" class="modal-body">
+                <div class="form-group" style="position:relative;">
+                    <label for="outboundInventoryCodeInput" class="required">库存编号</label>
+                    <input type="text" id="outboundInventoryCodeInput" class="form-input" placeholder="输入库存编号关键词" autocomplete="off">
+                    <div id="outboundInventoryCodeList" class="autocomplete-list" style="display:none;"></div>
+                    <input type="hidden" id="outboundInventoryId">
+                </div>
+
+                <div class="form-group" style="position:relative;">
+                    <label for="outboundSkuCodeInput" class="required">SKU 编号</label>
+                    <input type="text" id="outboundSkuCodeInput" class="form-input" placeholder="输入SKU关键词" autocomplete="off">
+                    <div id="outboundSkuCodeList" class="autocomplete-list" style="display:none;"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>物品名称</label>
+                    <input type="text" id="outboundSkuName" class="form-input" readonly>
+                </div>
+
+                <div class="form-group">
+                    <label>当前库存</label>
+                    <input type="text" id="outboundCurrentQty" class="form-input text-danger" readonly>
+                </div>
+
+                <div class="form-group">
+                    <label>锁定状态</label>
+                    <input type="text" id="outboundLockStatus" class="form-input" readonly>
+                </div>
+
+                <div class="form-group">
+                    <label for="outboundQty" class="required">出库数量</label>
+                    <input type="number" id="outboundQty" class="form-input" required min="1" placeholder="请输入大于0的出库数量">
+                    <small class="form-help">出库数量不能超过当前库存</small>
+                </div>
+
+                <!-- 新增：申请人和执行人 -->
+                <div class="form-group">
+                    <label for="outboundApplicant" class="required">申请人 <span class="required">*</span></label>
+                    <input type="text" id="outboundApplicant" class="form-input" required placeholder="请输入申请人姓名">
+                </div>
+
+                <div class="form-group">
+                    <label for="outboundExecutor">执行人</label>
+                    <input type="text" id="outboundExecutor" class="form-input" placeholder="可选，输入执行人姓名">
+                </div>
+
+                <div class="form-group">
+                    <label for="outboundNotes">出库备注</label>
+                    <textarea id="outboundNotes" class="form-input" rows="2" placeholder="可选，输入出库原因或说明"></textarea>
+                </div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="inventoryManager.closeAllModals()">取消</button>
+                <button type="submit" form="outboundForm" class="btn btn-danger">
+                    <i class="fas fa-sign-out-alt"></i> 确认出库
+                </button>
+            </div>
+        </div>
+    </div>
+
+   <!-- 库存-修改锁定状态 -->
+<div id="inventoryLockModal" class="modal">
+  <div class="modal-content" style="max-width:420px">
+    <div class="modal-header">
+      <h3>修改库存锁定状态</h3>
+      <button class="modal-close" data-close>&times;</button>
+    </div>
+    <div class="modal-body">
+      <p>库存编号：<strong id="invLockCode"></strong></p>
+      <p>当前锁定：<span id="invLockCurStatus"></span></p>
+
+      <div class="form-group">
+        <label>新锁定状态</label>
+        <select id="invLockNewStatus" class="form-input">
+          <option value="0">未锁定</option>
+          <option value="1">锁定1级(禁止删除)</option>
+          <option value="2">锁定2级(禁止更改删除)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>原因备注</label>
+        <textarea id="invLockReason" class="form-input" rows="2" placeholder="选填"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-close>取消</button>
+      <button class="btn btn-primary" id="invConfirmLockBtn">确认</button>
+    </div>
+  </div>
+</div>
+    <div class="modal" id="lowStockModal">
+    <div class="modal-content modal-large">
+        <div class="modal-header">
+            <h3><i class="fas fa-exclamation-triangle text-warning"></i> 低库存预警</h3>
+            <button class="modal-close" onclick="inventoryManager.closeAllModals()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <!-- 在这里添加低库存弹窗顶部工具栏 -->
+            <div class="modal-toolbar" style="margin-bottom:1rem;display:flex;gap:.5rem;align-items:center;">
+                <label>预警阈值</label>
+                <input type="number" id="lowThreshold" value="10" min="1" style="width:80px;" />
+
+                <label style="margin-left:1rem;">分类</label>
+                <select id="low-category-level1"><option value="">一级</option></select>
+                <select id="low-category-level2" disabled><option value="">二级</option></select>
+                <select id="low-category-level3" disabled><option value="">三级</option></select>
+
+                <button class="btn btn-primary btn-sm" id="lowStockQueryBtn">查询</button>
+            </div>
+            <!-- 其余内容保持不变 -->
+            <div class="table-container">
+                <table class="inventory-table" id="lowStockTable">
+                    <thead>
+                        <tr>
+                            <th>SKU编号</th>
+                            <th>物品名称</th>
+                            <th>当前库存</th>
+                            <th>预警阈值</th>
+                            <th>预警状态</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lowStockTableBody">
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">请设置筛选条件并点击查询</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="loading" id="lowStockLoading" style="display: none;">
+                <i class="fas fa-spinner fa-spin"></i> 加载低库存数据中...
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="inventoryManager.closeAllModals()">关闭</button>
+        </div>
+    </div>
+</div>
+
+    <div class="modal" id="skuSummaryModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3><i class="fas fa-list-ol"></i> 按SKU汇总库存</h3>
+                <button class="modal-close" onclick="inventoryManager.closeAllModals()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="filter-row mb-4">
+                    <div class="filter-group">
+                        <label>分类筛选：</label>
+                        <div class="cascade-select-group">
+                        <select id="summary-category-level1" class="form-select cascade-select summary-cat"><option value="">一级分类</option></select>
+                        <select id="summary-category-level2" class="form-select cascade-select summary-cat" disabled><option value="">二级分类</option></select>
+                        <select id="summary-category-level3" class="form-select cascade-select summary-cat" disabled><option value="">三级分类</option></select>
+                        </div>
+                    </div>
+                    <div class="filter-group">
+                        <label for="summaryHasStock">库存状态：</label>
+                        <select id="summaryHasStock" class="form-input">
+                        <option value="">全部SKU</option>
+                        <option value="true" selected>仅显示有库存</option>
+                        </select>
+                    </div>
+                    <!-- 新增查询按钮 -->
+                    <div class="filter-group" style="align-self:flex-end;">
+                        <button class="btn btn-primary btn-sm" id="summaryQueryBtn">
+                        <i class="fas fa-search"></i> 查询
+                        </button>
+                    </div>
+                    </div>
+                <div class="table-container">
+                    <table class="inventory-table" id="skuSummaryTable">
+                        <thead>
+                            <tr>
+                                <th>SKU编号</th>
+                                <th>物品名称</th>
+                                <th>所属分类</th>
+                                <th>总批次数</th>
+                                <th>总入库数量</th>
+                                <th>当前总库存</th>
+                            </tr>
+                        </thead>
+                        <tbody id="skuSummaryTableBody">
+                            <!-- 由JS动态加载数据 -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="loading" id="skuSummaryLoading" style="display: none;">
+                    <i class="fas fa-spinner fa-spin"></i> 加载SKU汇总数据中...
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="inventoryManager.closeAllModals()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 库存导出预览弹窗 -->
+<div class="modal" id="exportInventoryModal">
+  <div class="modal-content" style="width:90%;max-width:1200px;">
+    <div class="modal-header">
+      <h3><i class="fas fa-table"></i> 库存记录预览</h3>
+      <button class="modal-close" onclick="inventoryManager.closeExportModal()">&times;</button>
+    </div>
+    <div class="modal-body" style="max-height:70vh;overflow:auto;">
+      <div id="exportTableWrapper"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="inventoryManager.closeExportModal()">关闭</button>
+      <button class="btn btn-success" id="downloadCsvBtn">
+        <i class="fas fa-download"></i> 下载CSV
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Excel导入弹窗 -->
+<div class="modal" id="importInventoryModal">
+  <div class="modal-content modal-large">
+    <div class="modal-header">
+      <h3><i class="fas fa-file-excel"></i> Excel批量入库</h3>
+      <button class="modal-close" onclick="inventoryManager.closeImportModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="import-guide">
+        <h4><i class="fas fa-info-circle"></i> 导入说明</h4>
+        <p>请按以下格式准备Excel文件：</p>
+        <table class="import-template-table">
+          <tr>
+            <th>SKU编号</th>
+            <th>地域名称</th>
+            <th>入库数量</th>
+            <th>库位(可选)</th>
+            <th>采购单号(可选)</th>
+            <th>备注(可选)</th>
+          </tr>
+          <tr>
+            <td>SKU001</td>
+            <td>1</td>
+            <td>100</td>
+            <td>A1-01-01</td>
+            <td>PO20260101000001</td>
+            <td>测试入库</td>
+          </tr>
+        </table>
+      </div>
+      <div class="form-group">
+        <label for="inventoryExcelFile">选择Excel文件</label>
+        <input type="file" id="inventoryExcelFile" class="form-input" accept=".xlsx,.xls">
+      </div>
+      <div class="import-preview" id="inventoryImportPreview" style="display: none;">
+        <h4><i class="fas fa-eye"></i> 预览数据 (<span id="inventoryPreviewCount">0</span>条)</h4>
+        <div class="table-container" style="max-height: 300px; overflow-y: auto;">
+          <table class="import-preview-table">
+            <thead>
+              <tr>
+                <th>行号</th>
+                <th>SKU编号</th>
+                <th>地域ID</th>
+                <th>入库数量</th>
+                <th>库位</th>
+                <th>采购单号</th>
+                <th>备注</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryImportPreviewBody">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="inventoryManager.closeImportModal()">取消</button>
+      <button type="button" class="btn btn-info" id="inventoryPreviewBtn">
+        <i class="fas fa-eye"></i> 预览
+      </button>
+      <button type="button" class="btn btn-success" id="inventoryConfirmImportBtn" disabled>
+        <i class="fas fa-upload"></i> 确认导入
+      </button>
+    </div>
+  </div>
+</div>
+    <!-- 消息提示 -->
+    <div class="toast" id="toast">
+        <div class="toast-content">
+            <span class="toast-icon"></span>
+            <span class="toast-message"></span>
+        </div>
+    </div>
+
+    <!-- 继续入库确认弹窗 -->
+    <div class="modal" id="continueInboundModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3><i class="fas fa-question-circle text-primary"></i> 入库完成</h3>
+                <button class="modal-close" onclick="inventoryManager.closeContinueInboundModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size: 1.1em; line-height: 1.6;">是否继续入库？</p>
+            </div>
+            <div class="modal-footer" style="justify-content: center; gap: 1rem;">
+                <button type="button" class="btn btn-secondary" onclick="inventoryManager.handleContinueInbound(false)" style="min-width: 100px;">
+                    <i class="fas fa-times"></i> 否，退出
+                </button>
+                <button type="button" class="btn btn-primary" onclick="inventoryManager.handleContinueInbound(true)" style="min-width: 100px;">
+                    <i class="fas fa-check"></i> 是，继续
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 错误提示模态框 -->
+    <div class="modal" id="errorModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-circle text-danger"></i> 操作失败</h3>
+                <button class="modal-close" onclick="inventoryManager.closeErrorModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="errorModalMessage" class="text-danger" style="font-size: 1.1em; line-height: 1.6;"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="inventoryManager.closeErrorModal()">
+                    <i class="fas fa-check"></i> 确定
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/env-config.js?v=1.0.6"></script>
+    <script src="js/api.js?v=1.0.7"></script>
+    <script src="js/kucun.js?v=1.0.8"></script>
+    <script src="js/image-upload.js?v=1.0.2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.mini.min.js"></script>
+    
+    <script src="js/diyu.js?v=1.0.2"></script>
+    <script>
+        // 检查登录状态
+        function checkLoginStatus() {
+            const apiClient = window.apiClient;
+            if (!apiClient.isLoggedIn()) {
+                document.getElementById('loginSection').style.display = 'block';
+                document.getElementById('userInfo').style.display = 'none';
+                return false;
+            }
+            const user = apiClient.getCurrentUserInfo();
+            if (user) {
+                document.getElementById('loginSection').style.display = 'none';
+                document.getElementById('userInfo').style.display = 'flex';
+                document.getElementById('userName').textContent = user.real_name || user.username;
+                if (user.roles && user.roles.length > 0) {
+                    document.getElementById('userRoles').textContent = user.roles.join(', ');
+                }
+            }
+            return true;
+        }
+
+        window.logout = function() {
+            const apiClient = window.apiClient;
+            apiClient.logout();
+            document.getElementById('loginSection').style.display = 'block';
+            document.getElementById('userInfo').style.display = 'none';
+        };
+
+        // 手机端筛选条件折叠
+        document.addEventListener('DOMContentLoaded', function() {
+            checkLoginStatus();
+            const filterToggleBtn = document.getElementById('filterToggleBtn');
+            const filterSection = document.getElementById('filterSection');
+            
+            if (filterToggleBtn && filterSection) {
+                filterToggleBtn.addEventListener('click', function() {
+                    filterSection.classList.toggle('show');
+                    const icon = filterToggleBtn.querySelector('i');
+                    if (filterSection.classList.contains('show')) {
+                        icon.classList.remove('fa-filter');
+                        icon.classList.add('fa-times');
+                        filterToggleBtn.innerHTML = '<i class="fas fa-times"></i> 收起筛选';
+                    } else {
+                        icon.classList.remove('fa-times');
+                        icon.classList.add('fa-filter');
+                        filterToggleBtn.innerHTML = '<i class="fas fa-filter"></i> 筛选条件';
+                    }
+                });
+            }
+        });
+    </script>
+
+    <!-- 登录弹窗 -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3> fa-sign-in-alt<i class="fas"></i> 登录</h3>
+                <button class="modal-close" onclick="closeLoginModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="loginError" class="alert alert-error" style="display: none;"></div>
+                <div class="form-group">
+                    <label for="loginUsername">用户名</label>
+                    <input type="text" id="loginUsername" class="form-input" placeholder="请输入用户名">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">密码</label>
+                    <input type="password" id="loginPassword" class="form-input" placeholder="请输入密码">
+                </div>
+                <button type="button" class="btn btn-primary" style="width: 100%;" onclick="doLogin()">
+                    <i class="fas fa-sign-in-alt"></i> 登录
+                </button>
+                <p style="text-align: center; margin-top: 12px; font-size: 14px; color: #666;">
+                    还没有账号？<a href="register.html" style="color: #667eea; text-decoration: none;">立即注册</a>
+                </p>
+                <div class="divider" style="margin: 16px 0;"><span>或</span></div>
+                <button type="button" class="feishu-btn" style="width: 100%;" onclick="loginWithFeishu()">
+                    <i class="fas fa-comments"></i> 飞书账号登录
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/login.js?v=1.0.1"></script>
+</body>
+</html>

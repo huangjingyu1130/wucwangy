@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAMS 采购申请系统</title>
+    <link rel="stylesheet" href="css/caigou.css?v=1.0.4">
+    <link rel="stylesheet" href="css/image-upload.css"> <!-- 图片上传组件样式 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.mini.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- 导航栏 -->
+        <nav class="top-nav">
+            <div class="nav-container">
+                <ul class="nav-list">
+                    <li><a href="index.html" class="nav-link"><i class="fas fa-sitemap"></i> 分类管理</a></li>
+                    <li><a href="sku.html" class="nav-link"><i class="fas fa-box"></i> SKU管理</a></li>
+                    <li><a href="caigou.html" class="nav-link active"><i class="fas fa-shopping-cart"></i> 采购申请</a></li>
+                    <li><a href="kucun.html" class="nav-link"><i class="fas fa-warehouse"></i> 库存管理</a></li>
+                    <li><a href="chuku.html" class="nav-link"><i class="fas fa-sign-out-alt"></i> 出库管理</a></li>
+                    <li><a href="user.html" class="nav-link" id="userManageLink"><i class="fas fa-users"></i> 用户管理</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- 手机端底部导航 -->
+        <nav class="mobile-bottom-nav">
+            <ul class="mobile-nav-list">
+                <li class="mobile-nav-item">
+                    <a href="index.html" class="mobile-nav-link">
+                        <i class="fas fa-sitemap"></i>
+                        <span>分类</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="sku.html" class="mobile-nav-link">
+                        <i class="fas fa-box"></i>
+                        <span>SKU</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="caigou.html" class="mobile-nav-link active">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span>采购</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="kucun.html" class="mobile-nav-link">
+                        <i class="fas fa-plus-square"></i>
+                        <span>入库</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="chuku.html" class="mobile-nav-link">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>出库</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="user.html" class="mobile-nav-link">
+                        <i class="fas fa-users"></i>
+                        <span>用户</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        
+        <!-- 头部 -->
+        <header class="header">
+            <div class="header-content">
+                <h1><i class="fas fa-shopping-cart"></i> IAMS 采购申请系统</h1>
+                <div class="header-actions">
+                    <div id="loginSection">
+                        <button class="btn btn-primary" id="loginBtn" onclick="showLoginModal()">
+                            <i class="fas fa-sign-in-alt"></i> 登录
+                        </button>
+                    </div>
+                    <div id="userInfo" class="user-info" style="display: none;">
+                        <span id="userName"></span>
+                        <span id="userRoles" class="user-roles"></span>
+                        <button class="btn btn-secondary btn-sm" onclick="logout()">
+                            <i class="fas fa-sign-out-alt"></i> 退出
+                        </button>
+                    </div>
+                    <button class="btn btn-primary" id="addPurchaseBtn" onclick="showAddModal()">
+                        <i class="fas fa-plus"></i> 新增采购申请
+                    </button>
+                    <button class="btn btn-success" id="importExcelBtn" onclick="showImportExcelModal()">
+                        <i class="fas fa-file-excel"></i> Excel导入
+                    </button>
+                    <button class="btn btn-secondary" id="batchUpdateStatusBtn" onclick="showBatchUpdateModal()">
+                        <i class="fas fa-layer-group"></i> 批量更新状态
+                    </button>
+                    <button class="btn btn-secondary" id="refreshBtn" onclick="location.reload()">
+                        <i class="fas fa-sync-alt"></i> 刷新
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主要内容区域 -->
+        <main class="main-content">
+            <!-- 筛选条件切换按钮（手机端） -->
+            <button class="filter-toggle-btn" id="filterToggleBtn">
+                <i class="fas fa-filter"></i> 筛选条件
+            </button>
+
+            <!-- 筛选区域 -->
+            <div class="filter-section" id="filterSection">
+                <div class="filter-group">
+                    <label for="statusFilter">按状态筛选：</label>
+                    <select id="statusFilter" class="form-select">
+                        <option value="">全部状态</option>
+                        <option value="待审批">待审批</option>
+                        <option value="正在采购">正在采购</option>
+                        <option value="已采购">已采购</option>
+                        <option value="运输中">运输中</option>
+                        <option value="已入库">已入库</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="purchaseTypeFilter">按采购类型筛选：</label>
+                    <select id="purchaseTypeFilter" class="form-select">
+                        <option value="">全部类型</option>
+                        <option value="0">普通采购</option>
+                        <option value="1">淘宝采购</option>
+                        <option value="2">1688采购</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="lockStatusFilter">按锁定状态筛选：</label>
+                    <select id="lockStatusFilter" class="form-select">
+                        <option value="">全部锁定状态</option>
+                        <option value="0">未锁定</option>
+                        <option value="1">锁定1级</option>
+                        <option value="2">锁定2级</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="startDateFilter">开始日期：</label>
+                    <input type="date" id="startDateFilter" class="form-input">
+                </div>
+                <div class="filter-group">
+                    <label for="endDateFilter">结束日期：</label>
+                    <input type="date" id="endDateFilter" class="form-input">
+                </div>
+                <div class="filter-group">
+                    <label for="searchInput">全部筛选：</label>
+                    <input type="text" id="searchInput" class="form-input" placeholder="输入单号/SKU/名称/厂商/申请人搜索">
+                </div>
+            </div>
+
+            <!-- 采购申请列表 -->
+            <div class="purchase-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-list"></i> 采购申请列表</h2>
+                    <div class="purchase-stats" id="statsContainer">
+                        <div class="stat-item">
+                            <span class="stat-label">总申请数</span>
+                            <span class="stat-value">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">待审批</span>
+                            <span class="stat-value pending">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">正在采购</span>
+                            <span class="stat-value in-progress">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">已采购</span>
+                            <span class="stat-value purchased">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">运输中</span>
+                            <span class="stat-value in-transit">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">已入库</span>
+                            <span class="stat-value received">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">总金额</span>
+                            <span class="stat-value amount">¥0.00</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table class="purchase-table" id="purchaseTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>采购单号</th>
+                                <th>主图</th>
+                                <th>SKU编号</th>
+                                <th>物品名称</th>
+                                <th>采购类型</th>
+                                <th>数量</th>
+                                <th>单价</th>
+                                <!-- <th>总金额</th> -->
+                                <th>状态</th>
+                                <th>锁定状态</th>
+                                <th>申请人</th>
+                                <th>执行人</th>
+                                <th>申请日期</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="purchaseTableBody">
+                            <!-- 数据将通过JavaScript动态加载 -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 分页 -->
+                <div class="pagination" id="pagination">
+                    <button class="btn btn-secondary" id="prevPage" disabled>
+                        <i class="fas fa-chevron-left"></i> 上一页
+                    </button>
+                    <span class="page-info">
+                        第 <span id="currentPage">1</span> 页 / 共 <span id="totalPages">1</span> 页
+                        (共 <span id="totalItems">0</span> 条记录)
+                    </span>
+                    <div class="page-size">
+                        <label for="pageSizeSelect">每页显示：</label>
+                        <select id="pageSizeSelect" class="form-input">
+                            <option value="10">10条</option>
+                            <option value="20" selected>20条</option>
+                            <option value="50">50条</option>
+                            <option value="100">100条</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-secondary" id="nextPage" disabled>
+                        下一页 <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+
+                <!-- 加载状态 -->
+                <div class="loading" id="loadingSpinner" style="display: none;">
+                    <i class="fas fa-spinner fa-spin"></i> 加载中...
+                </div>
+
+                <!-- 空状态 -->
+                <div class="empty-state" id="emptyState" style="display: none;">
+                    <i class="fas fa-shopping-cart"></i>
+                    <p>暂无采购申请数据</p>
+                    <button class="btn btn-primary" onclick="showAddModal()">
+                        <i class="fas fa-plus"></i> 创建第一个采购申请
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 新增/编辑采购申请模态框 -->
+    <div class="modal" id="purchaseModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle"><i class="fas fa-plus"></i> 新增采购申请</h3>
+                <button class="modal-close" onclick="closeModal('purchaseModal')">&times;</button>
+            </div>
+            <form id="purchaseForm" class="modal-body">
+                <input type="hidden" id="purchaseId">
+                
+                <!-- SKU 模糊搜索 -->
+            <div class="form-group" style="position:relative;">
+                <label for="skuCodeInput">SKU编号 <span class="required">*</span></label>
+                <!-- 用户看到的输入框 -->
+                <input type="text"
+                    id="skuCodeInput"
+                    class="form-input"
+                    placeholder="输入 SKU 编号或名称搜索"
+                    autocomplete="off"
+                    required>
+                <!-- 真正提交用的隐藏域 -->
+                <input type="hidden" id="skuCode" name="sku_code">
+                <!-- 实时下拉结果 -->
+                <div id="skuAutocompleteList" class="autocomplete-list" style="display:none;"></div>
+                <small class="form-help"> </small>
+            </div>
+ <div class="form-group">
+        <label for="purchaseType">采购类型 <span class="required">*</span></label>
+        <select id="purchaseType" class="form-select" required>
+            <option value="0">普通采购</option>
+            <option value="1">淘宝采购</option>
+            <option value="2">1688采购</option>
+        </select>
+    </div>
+                <!-- 采购数量 -->
+                <div class="form-group">
+                    <label for="quantity">采购数量 <span class="required">*</span></label>
+                    <input type="number" id="quantity" class="form-input" required 
+                           min="1" step="1" placeholder="请输入采购数量">
+                </div>
+
+                <!-- 单价 -->
+                <div class="form-group">
+                    <label for="unitPrice">单价 <span class="required">*</span></label>
+                    <input type="number" id="unitPrice" class="form-input" required 
+                           min="0.000001" step="0.000001" placeholder="请输入单价">
+                    <small class="form-help">如不填写，将使用SKU目录中的默认价格</small>
+                </div>
+
+                <!-- 申请人 -->
+                <div class="form-group">
+                    <label for="requestedBy">采购申请人 <span class="required">*</span></label>
+                    <input type="text" id="requestedBy" class="form-input" required 
+                           placeholder="请输入采购申请人姓名">
+                </div>
+               <div class="form-group" id="purchaseAtGroup">
+    <label for="purchaseAt">采购执行时间 <span class="text-muted">(用于生成单号)</span></label>
+    <input type="datetime-local" id="purchaseAt" name="purchaseAt" class="form-input" required>
+    <small class="form-help">该日期将用于生成采购单号（格式：POYYYYMMDDxxxxxx）</small>
+</div>
+
+                <!-- 执行人 -->
+                <div class="form-group">
+                    <label for="executedBy">采购执行人</label>
+                    <input type="text" id="executedBy" class="form-input" 
+                           placeholder="请输入采购执行人姓名（可选）">
+                </div>
+
+                <!-- 申请日期 -->
+                <div class="form-group">
+                    <label for="requestedAt">申请日期 <span class="required">*</span></label>
+                    <input type="date" id="requestedAt" class="form-input" required>
+                </div>
+
+                <!-- 状态（编辑时显示） -->
+                <div class="form-group" id="statusGroup" style="display: none;">
+                    <label>采购状态</label>
+                    <select id="status" class="form-select"></select>
+                </div>
+
+                <!-- 备注 -->
+                <div class="form-group">
+                    <label for="purchaseRemarks">备注信息</label>
+                    <textarea id="purchaseRemarks" class="form-textarea" rows="3" 
+                              placeholder="请输入采购备注信息（可选）"></textarea>
+                </div>
+
+                <!-- 预估总金额 -->
+                <div class="form-group">
+                    <label>预估总金额</label>
+                    <div class="form-control-plaintext amount" id="totalAmount">¥0.00</div>
+                </div>
+
+
+                <!-- 图片上传组件 -->
+                <div id="purchase-image-upload"></div>
+
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('purchaseModal')">取消</button>
+                <button type="submit" form="purchaseForm" class="btn btn-primary" id="submitBtn">
+                    <i class="fas fa-save"></i> 保存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 采购申请详情模态框 -->
+    <div class="modal" id="detailModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3><i class="fas fa-eye"></i> 采购申请详情</h3>
+                <button class="modal-close" onclick="closeModal('detailModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="detailContainer">
+                <!-- 动态渲染详情 -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('detailModal')">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认模态框 -->
+    <div class="modal" id="deleteModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-triangle text-danger"></i> 确认删除</h3>
+                <button class="modal-close" onclick="closeModal('deleteModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>确定要删除采购申请 "<span id="deleteItemName"></span>" 吗？</p>
+                <p class="text-warning"><i class="fas fa-info-circle"></i> 注意：已锁定的采购申请不能删除。</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('deleteModal')">取消</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+                    <i class="fas fa-trash"></i> 确认删除
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 批量更新状态模态框 -->
+    <div class="modal" id="batchUpdateModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-layer-group"></i> 批量更新采购状态</h3>
+                <button class="modal-close" onclick="closeModal('batchUpdateModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="batchIds">采购单ID（多个用英文逗号分隔）<span class="required">*</span></label>
+                    <textarea id="batchIds" class="form-textarea" rows="3" placeholder="例如：1,2,3,4"></textarea>
+                    <small class="form-help">输入需要更新状态的采购单ID，多个ID用英文逗号分隔；锁定2级的采购单无法更新</small>
+                </div>
+                <div class="form-group">
+                    <label for="batchStatus">目标状态<span class="required">*</span></label>
+                    <select id="batchStatus" class="form-select" required>
+                        <option value="">请选择目标状态</option>
+                        <option value="pending">待审批</option>
+                        <option value="in_progress">正在采购</option>
+                        <option value="purchased">已采购</option>
+                        <option value="in_transit">运输中</option>
+                        <option value="received">已入库</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('batchUpdateModal')">取消</button>
+                <button type="button" class="btn btn-primary" id="confirmBatchUpdateBtn">确认更新</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 锁定状态更新模态框 -->
+    <div class="modal" id="lockModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-lock"></i> 修改采购单锁定状态</h3>
+                <button class="modal-close" onclick="closeModal('lockModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>当前锁定状态</label>
+                    <div class="form-control-plaintext" id="currentLockStatus">未锁定</div>
+                </div>
+                <div class="form-group">
+                    <label for="newLockStatus">新锁定状态<span class="required">*</span></label>
+                    <select id="newLockStatus" class="form-select" required>
+                        <option value="0">未锁定（允许修改/删除）</option>
+                        <option value="1">锁定1级（禁止删除）</option>
+                                                <option value="2">锁定2级（禁止修改/删除）</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="lockReason">修改原因</label>
+                    <textarea id="lockReason" class="form-textarea" rows="2" placeholder="请输入修改锁定状态的原因（可选）"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('lockModal')">取消</button>
+                <button type="button" class="btn btn-primary" id="confirmLockStatusBtn">确认修改</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 消息提示 -->
+    <div class="toast" id="toast">
+        <div class="toast-content">
+            <span class="toast-icon"></span>
+            <span class="toast-message"></span>
+        </div>
+    </div>
+
+    <!-- Excel导入模态框 -->
+    <div class="modal" id="importExcelModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3><i class="fas fa-file-excel"></i> Excel批量导入采购</h3>
+                <button class="modal-close" onclick="closeModal('importExcelModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="import-guide">
+                    <h4><i class="fas fa-info-circle"></i> 导入说明</h4>
+                    <p>请按以下格式准备Excel文件：</p>
+                    <table class="import-template-table">
+                        <tr>
+                            <th>SKU编号</th>
+                            <th>采购类型</th>
+                            <th>数量</th>
+                            <th>单价(可选)</th>
+                            <th>采购申请人</th>
+                            <th>采购执行人(可选)</th>
+                            <th>备注(可选)</th>
+                        </tr>
+                        <tr>
+                            <td>SKU001</td>
+                            <td>普通采购/淘宝采购/1688采购</td>
+                            <td>10</td>
+                            <td>99.50</td>
+                            <td>张三</td>
+                            <td>李四</td>
+                            <td>紧急</td>
+                        </tr>
+                    </table>
+                    <p class="text-muted">* 采购类型支持：普通采购(0)、淘宝采购(1)、1688采购(2)</p>
+                    <p class="text-muted">* 所有带 * 的字段为必填项</p>
+                </div>
+                <div class="form-group">
+                    <label for="excelFile">选择Excel文件</label>
+                    <input type="file" id="excelFile" class="form-input" accept=".xlsx,.xls">
+                </div>
+                <div class="form-group">
+                    <label for="importPurchaseAt">采购执行时间 <span class="required">*</span></label>
+                    <input type="datetime-local" id="importPurchaseAt" class="form-input" required>
+                    <small class="form-help">该日期将用于生成采购单号</small>
+                </div>
+                <div class="import-preview" id="importPreview" style="display: none;">
+                    <h4><i class="fas fa-eye"></i> 预览数据 (<span id="previewCount">0</span>条)</h4>
+                    <div class="table-container" style="max-height: 300px; overflow-y: auto;">
+                        <table class="import-preview-table">
+                            <thead>
+                                <tr>
+                                    <th>行号</th>
+                                    <th>SKU编号</th>
+                                    <th>采购类型</th>
+                                    <th>数量</th>
+                                    <th>单价</th>
+                                    <th>申请人</th>
+                                    <th>执行人</th>
+                                    <th>备注</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody id="importPreviewBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!-- Excel导入模态框底部按钮 -->
+<div class="modal-footer">
+    <button type="button" class="btn btn-secondary" onclick="closeModal('importExcelModal')">取消</button>
+    <button type="button" class="btn btn-info" id="previewExcelBtn">
+        <i class="fas fa-eye"></i> 预览
+    </button>
+    <button type="button" class="btn btn-success" id="confirmImportBtn" disabled>
+        <i class="fas fa-upload"></i> 确认导入
+    </button>
+</div>
+        </div>
+    </div>
+
+    <!-- 全局函数定义 -->
+<script>
+    // 统一模态框关闭函数
+    function closeModal(modalId) {
+        if (window.purchaseManager) {
+            window.purchaseManager.closeModal(modalId);
+        } else {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+    }
+
+    // 新增采购申请快捷函数
+    function showAddModal() {
+        if (window.purchaseManager) {
+            window.purchaseManager.showAddModal();
+        }
+    }
+
+    // 【添加】Excel导入模态框快捷函数
+    function showImportExcelModal() {
+        if (window.purchaseManager) {
+            window.purchaseManager.showImportExcelModal();
+        }
+    }
+
+    // 【添加】批量更新状态模态框快捷函数
+    function showBatchUpdateModal() {
+        if (window.purchaseManager) {
+            window.purchaseManager.showBatchUpdateModal();
+        }
+    }
+
+    // 关闭所有模态框
+    function closeAllModals() {
+        if (window.purchaseManager) {
+            window.purchaseManager.closeAllModals();
+        } else {
+            document.querySelectorAll('.modal.show').forEach(modal => {
+                modal.classList.remove('show');
+            });
+            document.body.style.overflow = '';
+        }
+    }
+</script>
+
+    <script src="js/env-config.js"></script>
+    <script>
+        console.log('=== 采购页面调试 ===');
+        console.log('APP_CONFIG:', window.APP_CONFIG);
+        console.log('apiClient:', window.apiClient);
+    </script>
+    <script src="js/api.js?v=1.0.7"></script>
+    <script src="js/image-upload.js"></script>
+    <script src="js/caigou.js"></script>
+    <script>
+        // 等待DOM加载完成后检查
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                console.log('=== DOM加载完成检查 ===');
+                console.log('purchaseTableBody:', document.getElementById('purchaseTableBody'));
+                console.log('purchaseManager:', window.purchaseManager);
+                console.log('purchaseManager.purchaseOrders:', window.purchaseManager?.purchaseOrders);
+            }, 1000);
+        });
+    </script>
+    <script>
+        // 检查登录状态
+        function checkLoginStatus() {
+            const apiClient = window.apiClient;
+            if (!apiClient.isLoggedIn()) {
+                document.getElementById('loginSection').style.display = 'block';
+                document.getElementById('userInfo').style.display = 'none';
+                return false;
+            }
+            const user = apiClient.getCurrentUserInfo();
+            if (user) {
+                document.getElementById('loginSection').style.display = 'none';
+                document.getElementById('userInfo').style.display = 'flex';
+                document.getElementById('userName').textContent = user.real_name || user.username;
+                if (user.roles && user.roles.length > 0) {
+                    document.getElementById('userRoles').textContent = user.roles.join(', ');
+                }
+            }
+            return true;
+        }
+
+        window.logout = function() {
+            const apiClient = window.apiClient;
+            apiClient.logout();
+            document.getElementById('loginSection').style.display = 'block';
+            document.getElementById('userInfo').style.display = 'none';
+        };
+
+        // 手机端筛选条件切换
+        document.addEventListener('DOMContentLoaded', function() {
+            checkLoginStatus();
+            const filterToggleBtn = document.getElementById('filterToggleBtn');
+            const filterSection = document.getElementById('filterSection');
+            
+            if (filterToggleBtn && filterSection) {
+                filterToggleBtn.addEventListener('click', function() {
+                    filterSection.classList.toggle('show');
+                    const icon = filterToggleBtn.querySelector('i');
+                    if (filterSection.classList.contains('show')) {
+                        icon.classList.remove('fa-filter');
+                        icon.classList.add('fa-times');
+                        filterToggleBtn.innerHTML = '<i class="fas fa-times"></i> 收起筛选';
+                    } else {
+                        icon.classList.remove('fa-times');
+                        icon.classList.add('fa-filter');
+                        filterToggleBtn.innerHTML = '<i class="fas fa-filter"></i> 筛选条件';
+                    }
+                });
+            }
+        });
+    </script>
+
+    <!-- 登录弹窗 -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3><i class="fas fa-sign-in-alt"></i> 登录</h3>
+                <button class="modal-close" onclick="closeLoginModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="loginError" class="alert alert-error" style="display: none;"></div>
+                <div class="form-group">
+                    <label for="loginUsername">用户名</label>
+                    <input type="text" id="loginUsername" class="form-input" placeholder="请输入用户名">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">密码</label>
+                    <input type="password" id="loginPassword" class="form-input" placeholder="请输入密码">
+                </div>
+<button type="button" class="btn btn-primary" style="width: 100%;" onclick="doLogin()">
+                    <i class="fas fa-sign-in-alt"></i> 登录
+                </button>
+                <p style="text-align: center; margin-top: 12px; font-size: 14px; color: #666;">
+                    还没有账号？<a href="register.html" style="color: #667eea; text-decoration: none;">立即注册</a>
+                </p>
+                <div class="divider" style="margin: 16px 0;"><span>或</span></div>
+                <button type="button" class="feishu-btn" style="width: 100%;" onclick="loginWithFeishu()">
+                    <i class="fas fa-comments"></i> 飞书账号登录
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/login.js?v=1.0.1"></script>
+    <script>
+        // 初始化登录状态
+        if (window.apiClient) {
+            checkLoginStatus();
+        }
+    </script>
+</body>
+</html>
+

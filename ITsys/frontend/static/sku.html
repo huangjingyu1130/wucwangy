@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAMS SKU管理系统</title>
+    <link rel="stylesheet" href="css/sku.css?v=1.0.4"> <!-- 引用修改后的CSS -->
+    <link rel="stylesheet" href="css/image-upload.css"> <!-- 图片上传组件样式 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css ">
+</head>
+<body>
+    <div class="container">
+        <!-- 导航栏 -->
+        <nav class="top-nav">
+            <div class="nav-container">
+                <ul class="nav-list">
+                    <li><a href="index.html" class="nav-link"><i class="fas fa-sitemap"></i> 分类管理</a></li>
+                    <li><a href="sku.html" class="nav-link active"><i class="fas fa-box"></i> SKU管理</a></li>
+                    <li><a href="caigou.html" class="nav-link"><i class="fas fa-shopping-cart"></i> 采购申请</a></li>
+                    <li><a href="kucun.html" class="nav-link"><i class="fas fa-warehouse"></i> 库存管理</a></li>
+                    <li><a href="chuku.html" class="nav-link"><i class="fas fa-sign-out-alt"></i> 出库管理</a></li>
+                    <li><a href="user.html" class="nav-link" id="userManageLink"><i class="fas fa-users"></i> 用户管理</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- 手机端底部导航 -->
+        <nav class="mobile-bottom-nav">
+            <ul class="mobile-nav-list">
+                <li class="mobile-nav-item">
+                    <a href="index.html" class="mobile-nav-link">
+                        <i class="fas fa-sitemap"></i>
+                        <span>分类</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="sku.html" class="mobile-nav-link active">
+                        <i class="fas fa-box"></i>
+                        <span>SKU</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="caigou.html" class="mobile-nav-link">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span>采购</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="kucun.html" class="mobile-nav-link">
+                        <i class="fas fa-plus-square"></i>
+                        <span>入库</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="chuku.html" class="mobile-nav-link">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>出库</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="user.html" class="mobile-nav-link">
+                        <i class="fas fa-users"></i>
+                        <span>用户</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        
+        <!-- 头部 -->
+        <header class="header">
+            <div class="header-content">
+                <h1><i class="fas fa-box"></i> IAMS SKU管理系统</h1>
+                <div class="header-actions">
+                    <!-- 登录/用户信息 -->
+                    <div id="loginSection">
+                        <button class="btn btn-primary" id="loginBtn" onclick="showLoginModal()">
+                            <i class="fas fa-sign-in-alt"></i> 登录
+                        </button>
+                    </div>
+                    <div id="userInfo" class="user-info" style="display: none;">
+                        <span id="userName"></span>
+                        <span id="userRoles" class="user-roles"></span>
+                        <button class="btn btn-secondary btn-sm" onclick="logout()">
+                            <i class="fas fa-sign-out-alt"></i> 退出
+                        </button>
+                    </div>
+                    <button class="btn btn-primary" id="addSkuBtn" onclick="skuManager.showAddModal()">
+                        <i class="fas fa-plus"></i> 新增SKU
+                    </button>
+                    <button class="btn btn-secondary" id="refreshBtn">
+                        <i class="fas fa-sync-alt"></i> 刷新
+                    </button>
+                </div>
+            </div>
+    </header>
+
+    <!-- 登录弹窗 -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3><i class="fas fa-sign-in-alt"></i> 登录</h3>
+                <button class="modal-close" onclick="closeLoginModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="loginError" class="alert alert-error" style="display: none;"></div>
+                <div class="form-group">
+                    <label for="loginUsername">用户名</label>
+                    <input type="text" id="loginUsername" class="form-input" placeholder="请输入用户名">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">密码</label>
+                    <input type="password" id="loginPassword" class="form-input" placeholder="请输入密码">
+                </div>
+                <button type="button" class="btn btn-primary" style="width: 100%;" onclick="doLogin()">
+                    <i class="fas fa-sign-in-alt"></i> 登录
+                </button>
+                <p style="text-align: center; margin-top: 12px; font-size: 14px; color: #666;">
+                    还没有账号？<a href="register.html" style="color: #667eea; text-decoration: none;">立即注册</a>
+                </p>
+                <div class="divider" style="margin: 16px 0;"><span>或</span></div>
+                <button type="button" class="feishu-btn" style="width: 100%;" onclick="loginWithFeishu()">
+                    <i class="fas fa-comments"></i> 飞书账号登录
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主要内容区域 -->
+        <main class="main-content">
+            <!-- 筛选条件切换按钮（手机端） -->
+            <button class="filter-toggle-btn" id="filterToggleBtn">
+                <i class="fas fa-filter"></i> 筛选条件
+            </button>
+
+            <!-- 筛选区域 -->
+            <div class="filter-section" id="filterSection">
+                <div class="filter-group">
+                    <label>按分类筛选：</label>
+                    <div class="cascade-select-group">
+                        <select id="filter-category-level1" class="form-select cascade-select" onchange="skuManager.onLevel1Change()">
+                            <option value="">一级分类</option>
+                        </select>
+                        <select id="filter-category-level2" class="form-select cascade-select" onchange="skuManager.onLevel2Change()">
+                            <option value="">二级分类</option>
+                        </select>
+                        <select id="filter-category-level3" class="form-select cascade-select" disabled>
+                            <option value="">三级分类</option>
+                        </select>
+                        <!-- 移除四级分类选择器 -->
+                    </div>
+                    <input type="hidden" id="filterSelectedCategoryId" value="">
+                </div>
+
+                <div class="filter-group filter-short">
+                    <label for="searchInput">全部筛选：</label>
+                    <input type="text" id="searchInput" class="form-input" placeholder="输入名称/编号/厂商/分类搜索">
+                </div>
+
+                <div class="filter-group filter-short">
+                <label for="zoneFilter">按仓库区域筛选：</label>
+                <select id="zoneFilter" class="form-select">
+                    <option value="">全部区域</option>
+                    <option value="0">正常仓</option>
+                    <option value="1">隔离仓</option>
+                    <option value="2">呆滞仓</option>
+                </select>
+            </div>
+            </div>
+
+            <!-- SKU列表 -->
+            <div class="sku-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-list"></i> SKU列表</h2>
+                    <div class="sku-stats">
+                        <span class="stat-item">总计: <span id="totalCount">0</span></span>
+                        <span class="stat-item">显示: <span id="displayCount">0</span></span>
+                    </div>
+                </div>
+                 
+                <div class="table-container">
+                    <table class="sku-table" id="skuTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>SKU编号</th>
+                                <th>主图</th>
+                                <th>物品名称</th>
+                                <th>厂商</th>
+                                <th>单价</th>
+                                <th>分类</th>
+                                <th>仓库类型</th>
+                                <th>锁定状态</th> <!-- 新增锁定状态列 -->
+                                <th>时间</th>
+                                <th>操作</th> <!-- 操作列序号调整 -->
+                            </tr>
+                        </thead>
+                        <tbody id="skuTableBody">
+                            <!-- 动态渲染数据 -->
+                        </tbody>
+                    </table>
+                </div>
+<!-- 分页 -->
+<div class="pagination" id="pagination">
+    <button class="btn btn-secondary" id="prevPage" disabled>
+        <i class="fas fa-chevron-left"></i> 上一页
+    </button>
+    <span class="page-info">
+        第 <span id="currentPage">1</span> 页 / 共 <span id="totalPages">1</span> 页
+        (共 <span id="totalItems">0</span> 条记录)
+    </span>
+    <div class="page-size">
+        <label for="pageSizeSelect">每页显示：</label>
+        <select id="pageSizeSelect" class="form-input">
+            <option value="10">10条</option>
+            <option value="20" selected>20条</option>
+            <option value="50">50条</option>
+            <option value="100">100条</option>
+        </select>
+    </div>
+    <button class="btn btn-secondary" id="nextPage" disabled>
+        下一页 <i class="fas fa-chevron-right"></i>
+    </button>
+</div>
+                <!-- 加载状态 -->
+                <div class="loading" id="loadingSpinner" style="display: none;">
+                    <i class="fas fa-spinner fa-spin"></i> 加载中...
+                </div>
+
+                <!-- 空状态 -->
+                <div class="empty-state" id="emptyState" style="display: none;">
+                    <i class="fas fa-box-open"></i>
+                    <p>暂无SKU数据</p>
+                    <button class="btn btn-primary" onclick="skuManager.showAddModal()">
+                        <i class="fas fa-plus"></i> 创建第一个SKU
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 新增/编辑SKU模态框 -->
+    <div class="modal" id="skuModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="skuModalTitle"><i class="fas fa-plus"></i> 新增SKU</h3>
+                <button class="modal-close js-modal-close" aria-label="关闭">&times;</button>
+            </div>
+            <form id="skuForm" class="modal-body">
+                <input type="hidden" id="skuId"> <!-- 隐藏ID -->
+                
+                <!-- 核心必填字段 -->
+                <div class="form-group">
+                    <label for="skuName">物品名称 <span class="required">*</span></label>
+                    <input type="text" id="skuName" class="form-input" required placeholder="请输入物品名称">
+                </div>
+
+                <div class="form-group">
+                    <label for="skuVendor">厂商 <span class="required">*</span></label>
+                    <input type="text" id="skuVendor" class="form-input" required placeholder="请输入厂商名称">
+                </div>
+
+                <div class="form-group">
+                    <label for="skuUnitPrice">单价 <span class="required">*</span></label>
+                    <input type="number" id="skuUnitPrice" class="form-input" required min="0.000001"
+           step="0.000001" placeholder="如：12999.00">
+                    <div class="checkbox-wrapper" style="margin-top: 8px;">
+                        <input type="checkbox" id="skuIsGift" onchange="skuManager.handleGiftChange()">
+                        <label for="skuIsGift" style="display: inline; margin-left: 4px; font-weight: normal;">赠品</label>
+                    </div>
+                    <small class="form-help">单价必须大于0，支持小数</small>
+                </div>
+
+                <!-- 分类选择（移除四级） -->
+                <div class="form-group">
+                    <label>分类 <span class="required">*</span></label>
+                    <div class="cascade-select-group">
+                        <select id="category-level1" class="form-select cascade-select" onchange="skuManager.handleFormCategoryChange(1, this.value)">
+                            <option value="">一级分类</option>
+                        </select>
+                        <select id="category-level2" class="form-select cascade-select" disabled onchange="skuManager.handleFormCategoryChange(2, this.value)">
+                            <option value="">二级分类</option>
+                        </select>
+                        <select id="category-level3" class="form-select cascade-select" disabled>
+                            <option value="">三级分类</option>
+                        </select>
+                        <!-- 移除四级分类选择器 -->
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="skuManager.resetCategorySelection()">重置</button>
+                    </div>
+                    <input type="hidden" id="selectedCategoryId" name="category_id">
+                    <small class="form-help">可选择任意级别的分类，最终以最后选择的级别为准</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="skuSpec">规格型号</label>
+                    <input type="text" id="skuSpec" class="form-input" placeholder="如：i7/16G/512G（可选）">
+                </div>
+
+                <div class="form-group">
+                    <label for="skuVendorItemCode">厂商物品码</label>
+                    <input type="text" id="skuVendorItemCode" class="form-input" placeholder="厂商提供的物品编码（可选）">
+                </div>
+
+                <!-- 购买渠道 -->
+                <div class="form-group">
+                    <label for="skuPurchaseChannels">购买渠道</label>
+                    <textarea id="skuPurchaseChannels" class="form-textarea" rows="3"
+                        placeholder="https://item.jd.com/xxxxx.html,京东自营（可选）"></textarea>
+                    <small class="form-help">示例：京东链接,门店采购</small>
+                </div>
+
+                <!-- SKU编号参数：参与SKU编号生成 -->
+                <div class="form-group">
+                    <label>SKU编号参数 <small style="color: #666; font-weight: normal;">（将显示在SKU编号中，如阻值、封装、精度）</small></label>
+                    <div id="skuParamsContainer">
+                        <div class="param-row" style="display: flex; gap: 8px; margin-bottom: 8px; align-items: center;">
+                            <input type="text" class="sku-param-name form-input" placeholder="参数名称（如阻值）" style="flex: 1;">
+                            <span style="color: #666;">：</span>
+                            <input type="text" class="sku-param-value form-input" placeholder="参数值（如10K）" style="flex: 1;">
+                            <button type="button" class="btn btn-sm btn-secondary param-remove" onclick="skuManager.removeSkuParamRow(this)" style="display: none;">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-primary" onclick="skuManager.addSkuParamRow()">
+                        <i class="fas fa-plus"></i> 添加SKU参数
+                    </button>
+                    <small class="form-help">这些参数将包含在自动生成的SKU编号中</small>
+                </div>
+
+                <!-- 附加参数：不参与SKU编号 -->
+                <div class="form-group">
+                    <label>附加参数 <small style="color: #666; font-weight: normal;">（仅记录，不显示在SKU编号中）</small></label>
+                    <div id="extraParamsContainer">
+                        <div class="param-row" style="display: flex; gap: 8px; margin-bottom: 8px; align-items: center;">
+                            <input type="text" class="extra-param-name form-input" placeholder="参数名称" style="flex: 1;">
+                            <span style="color: #666;">：</span>
+                            <input type="text" class="extra-param-value form-input" placeholder="参数值" style="flex: 1;">
+                            <button type="button" class="btn btn-sm btn-secondary param-remove" onclick="skuManager.removeExtraParamRow(this)" style="display: none;">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-primary" onclick="skuManager.addExtraParamRow()">
+                        <i class="fas fa-plus"></i> 添加附加参数
+                    </button>
+                    <small class="form-help">这些参数仅记录在数据库中，不参与SKU编号生成</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="skuNotes">备注</label>
+                    <textarea id="skuNotes" class="form-textarea" rows="2" placeholder=" "></textarea>
+                    <small class="form-help">补充说明信息（可选）</small>
+                </div>
+
+                <!-- 图片上传组件 -->
+                <div id="sku-image-upload"></div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="skuManager.closeModal()">取消</button>
+                <button type="submit" form="skuForm" class="btn btn-primary" id="skuSubmitBtn">
+                    <i class="fas fa-save"></i> 保存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SKU 锁定状态设置模态框（与 JS 对应） -->
+<div class="modal" id="skuLockModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3><i class="fas fa-lock"></i> 修改 SKU 锁定状态</h3>
+      <button class="modal-close js-modal-close" aria-label="关闭">&times;</button>
+    </div>
+
+    <form id="skuLockForm" class="modal-body">
+      <!-- 当前状态（只读） -->
+      <div class="form-group">
+        <label>当前状态</label>
+        <div class="form-control-plaintext" id="skuCurrentLockStatus">-</div>
+      </div>
+
+      <!-- 新状态 -->
+      <div class="form-group">
+        <label for="skuNewLockStatus">新锁定状态 <span class="required">*</span></label>
+        <select id="skuNewLockStatus" class="form-select" required>
+          <option value="0">未锁定</option>
+          <option value="1">锁定1级（禁止删除）</option>
+          <option value="2">锁定2级（禁止更改删除）</option>
+        </select>
+      </div>
+
+      <!-- 原因 -->
+      <div class="form-group">
+        <label for="skuLockReason">修改原因（可选）</label>
+        <textarea id="skuLockReason" class="form-textarea" rows="2" maxlength="100"
+                  placeholder="例如：客户要求 / 测试 / 业务调整"></textarea>
+      </div>
+
+      <!-- 隐藏：当前 SKU ID -->
+      <input type="hidden" id="skuLockSkuId">
+    </form>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="skuManager.closeSkuLockModal()">取消</button>
+      <button type="submit" form="skuLockForm" class="btn btn-primary">
+        <i class="fas fa-save"></i> 确认修改
+      </button>
+    </div>
+  </div>
+</div>
+
+    <!-- SKU详情模态框 -->
+    <div class="modal" id="skuDetailModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-eye"></i> SKU详情</h3>
+                <button class="modal-close js-modal-close" aria-label="关闭">&times;</button>
+            </div>
+            <div class="modal-body" id="skuDetailContainer">
+                <!-- 动态渲染详情（已包含锁定状态） -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="skuManager.closeDetailModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认模态框 -->
+    <div class="modal" id="deleteModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-triangle text-danger"></i> 确认删除</h3>
+               <button class="modal-close js-modal-close" aria-label="关闭">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>确定要删除SKU "<span id="deleteItemName"></span>" 吗？</p>
+                <p class="text-warning"><i class="fas fa-info-circle"></i> 此操作不可撤销，若SKU被锁定或引用将无法删除。</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="skuManager.closeDeleteModal()">取消</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+                    <i class="fas fa-trash"></i> 确认删除
+                </button>
+            </div>
+        </div>
+    </div>
+<!-- 在deleteModal后面添加这个 -->
+<div class="modal" id="skuZoneModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-warehouse"></i> 设置仓库区域</h3>
+            <button class="modal-close js-modal-close" aria-label="关闭">&times;</button>
+        </div>
+        <div class="modal-body">
+            
+            <div class="form-group">
+                <label for="skuNewZone">新仓库区域 <span class="required">*</span></label>
+                <select id="skuNewZone" class="form-select" required>
+                    <option value="0">正常仓</option>
+                    <option value="1">隔离仓</option>
+                    <option value="2">呆滞仓</option>
+                </select>
+            </div>
+            
+            <div class="form-group" id="skuZoneReasonGroup" style="display: none;">
+                <label for="skuZoneReason">隔离原因 <span class="required">*</span></label>
+                <textarea id="skuZoneReason" class="form-textarea" rows="3" 
+                          placeholder="请输入隔离原因（仅隔离仓需要）"></textarea>
+            </div>
+            
+            <input type="hidden" id="skuZoneSkuId">
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="skuManager.closeSkuZoneModal()">取消</button>
+            <button type="button" class="btn btn-primary" onclick="skuManager.confirmSkuZoneChange()">
+                <i class="fas fa-save"></i> 确认修改
+            </button>
+        </div>
+    </div>
+</div>
+    <!-- 消息提示 -->
+    <div class="toast" id="toast">
+        <div class="toast-content">
+            <span class="toast-icon"></span>
+            <span class="toast-message"></span>
+        </div>
+    </div>
+<!-- 调试用：强制再写一次，排除缓存 -->
+<div id="skuLockModal" class="modal" style="display:none;">
+  <div class="modal-content">
+    <h3>如果看到这段文字，说明节点已进 DOM</h3>
+  </div>
+</div>
+    <!-- 脚本引入 -->
+    <script src="js/env-config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/image-upload.js"></script>
+    <script src="js/sku.js?v=1.0.4"></script>
+    <script>
+        // 手机端筛选条件折叠
+        document.addEventListener('DOMContentLoaded', function() {
+            const filterToggleBtn = document.getElementById('filterToggleBtn');
+            const filterSection = document.getElementById('filterSection');
+            
+            if (filterToggleBtn && filterSection) {
+                filterToggleBtn.addEventListener('click', function() {
+                    filterSection.classList.toggle('show');
+                    const icon = filterToggleBtn.querySelector('i');
+                    if (filterSection.classList.contains('show')) {
+                        icon.classList.remove('fa-filter');
+                        icon.classList.add('fa-times');
+                        filterToggleBtn.innerHTML = '<i class="fas fa-times"></i> 收起筛选';
+                    } else {
+                        icon.classList.remove('fa-times');
+                        icon.classList.add('fa-filter');
+                        filterToggleBtn.innerHTML = '<i class="fas fa-filter"></i> 筛选条件';
+                    }
+                });
+            }
+        });
+
+        // 检查登录状态
+        function checkLoginStatus() {
+            const apiClient = window.apiClient;
+            if (!apiClient.isLoggedIn()) {
+                document.getElementById('loginSection').style.display = 'block';
+                document.getElementById('userInfo').style.display = 'none';
+                return false;
+            }
+            const user = apiClient.getCurrentUserInfo();
+            if (user) {
+                document.getElementById('loginSection').style.display = 'none';
+                document.getElementById('userInfo').style.display = 'flex';
+                document.getElementById('userName').textContent = user.real_name || user.username;
+                if (user.roles && user.roles.length > 0) {
+                    document.getElementById('userRoles').textContent = user.roles.join(', ');
+                }
+            }
+            return true;
+        }
+
+        window.showLoginModal = function() {
+            document.getElementById('loginModal').classList.add('show');
+            document.getElementById('loginError').style.display = 'none';
+        };
+
+        window.closeLoginModal = function() {
+            document.getElementById('loginModal').classList.remove('show');
+        };
+
+        window.doLogin = async function() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const errorDiv = document.getElementById('loginError');
+
+            if (!username || !password) {
+                errorDiv.textContent = '请输入用户名和密码';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            try {
+                const result = await apiClient.login(username, password);
+                apiClient.setToken(result.token);
+                apiClient.setCurrentUser(result.user);
+                closeLoginModal();
+                checkLoginStatus();
+            } catch (error) {
+                errorDiv.textContent = error.message || '登录失败';
+                errorDiv.style.display = 'block';
+            }
+        };
+
+        window.logout = function() {
+            apiClient.logout();
+            checkLoginStatus();
+        };
+
+        window.loginWithFeishu = async function() {
+            try {
+                const result = await apiClient.getFeishuLoginUrl();
+                if (result.url) {
+                    window.location.href = result.url;
+                }
+            } catch (error) {
+                alert('获取飞书登录链接失败: ' + error.message);
+            }
+        };
+
+        // 页面加载时检查登录状态
+        document.addEventListener('DOMContentLoaded', function() {
+            checkLoginStatus();
+        });
+    </script>
+</body>
+</html>

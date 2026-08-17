@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAMS 分类与地域管理系统</title>
+    <link rel="stylesheet" href="css/style.css?v=1.0.4">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* 密码输入框样式 */
+        .password-input-wrapper {
+            position: relative;
+        }
+        .password-input-wrapper .form-input {
+            padding-right: 40px;
+        }
+        .password-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #999;
+            font-size: 16px;
+            z-index: 10;
+        }
+        .password-toggle:hover {
+            color: #667eea;
+        }
+        /* 用户信息样式 */
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-right: 16px;
+            padding: 6px 12px;
+            background: #f5f5f5;
+            border-radius: 8px;
+        }
+        .user-info #userName {
+            font-weight: 500;
+            color: #333;
+        }
+        .user-info .user-roles {
+            font-size: 12px;
+            color: #666;
+            background: #e0e0e0;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+        .btn-sm {
+            padding: 4px 12px;
+            font-size: 12px;
+        }
+        
+        /* 标签切换样式 */
+        .tab-container {
+            display: flex;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .tab-btn {
+            padding: 0.75rem 1.5rem;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #666;
+            transition: all 0.3s ease;
+        }
+        .tab-btn.active {
+            border-bottom-color: #2c3e50;
+            color: #2c3e50;
+        }
+        .tab-btn:hover:not(.active) {
+            border-bottom-color: #ddd;
+            color: #333;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* 地域表格样式补充 */
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        .status-1 {
+            background-color: #e3f2fd;
+            color: #0d47a1;
+        }
+        .status-0 {
+            background-color: #f5f5f5;
+            color: #757575;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 导航栏 -->
+        <nav class="top-nav">
+            <div class="nav-container">
+                <ul class="nav-list">
+                    <li><a href="index.html" class="nav-link active"><i class="fas fa-sitemap"></i> 分类管理</a></li>
+                    <li><a href="sku.html" class="nav-link"><i class="fas fa-box"></i> SKU管理</a></li>
+                    <li><a href="caigou.html" class="nav-link"><i class="fas fa-shopping-cart"></i> 采购申请</a></li>
+                    <li><a href="kucun.html" class="nav-link"><i class="fas fa-warehouse"></i> 库存管理</a></li>
+                    <li><a href="chuku.html" class="nav-link"><i class="fas fa-sign-out-alt"></i> 出库管理</a></li>
+                    <li><a href="user.html" class="nav-link" id="userManageLink"><i class="fas fa-users"></i> 用户管理</a></li>
+            </ul>
+        </nav>
+
+        <!-- 手机端底部导航 -->
+        <nav class="mobile-bottom-nav">
+            <ul class="mobile-nav-list">
+                <li class="mobile-nav-item">
+                    <a href="index.html" class="mobile-nav-link active">
+                        <i class="fas fa-sitemap"></i>
+                        <span>分类</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="sku.html" class="mobile-nav-link">
+                        <i class="fas fa-box"></i>
+                        <span>SKU</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="caigou.html" class="mobile-nav-link">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span>采购</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="kucun.html" class="mobile-nav-link">
+                        <i class="fas fa-plus-square"></i>
+                        <span>入库</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="chuku.html" class="mobile-nav-link">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>出库</span>
+                    </a>
+                </li>
+                <li class="mobile-nav-item">
+                    <a href="user.html" class="mobile-nav-link">
+                        <i class="fas fa-users"></i>
+                        <span>用户</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- 头部 -->
+        <header class="header">
+            <div class="header-content">
+                <h1><i class="fas fa-sitemap"></i> IAMS 分类与地域管理系统</h1>
+                <div class="header-actions">
+                    <!-- 登录/用户信息 -->
+                    <div id="loginSection">
+                        <button class="btn btn-primary" id="loginBtn" onclick="showLoginModal()">
+                            <i class="fas fa-sign-in-alt"></i> 登录
+                        </button>
+                    </div>
+                    <div id="userInfo" class="user-info" style="display: none;">
+                        <span id="userName"></span>
+                        <span id="userRoles" class="user-roles"></span>
+                        <button class="btn btn-secondary btn-sm" onclick="logout()">
+                            <i class="fas fa-sign-out-alt"></i> 退出
+                        </button>
+                    </div>
+                    <!-- 分类操作按钮 -->
+                    <button class="btn btn-primary" id="addCategoryBtn">
+                        <i class="fas fa-plus"></i> 新增分类
+                    </button>
+                    </button>
+                    <!-- 地域操作按钮 -->
+                    <button class="btn btn-primary" id="addRegionBtn">
+                        <i class="fas fa-map-marker-alt"></i> 新增地域
+                    </button>
+                    <button class="btn btn-secondary" id="refreshBtn">
+                        <i class="fas fa-sync-alt"></i> 刷新
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主要内容区域 -->
+        <main class="main-content">
+            <!-- 功能切换标签 -->
+            <div class="tab-container">
+                <button class="tab-btn active" data-tab="category-tab">
+                    <i class="fas fa-sitemap"></i> 分类管理
+                </button>
+                <button class="tab-btn" data-tab="region-tab">
+                    <i class="fas fa-map"></i> 地域管理
+                </button>
+            </div>
+
+            <!-- 分类管理模块 -->
+            <div class="tab-content active" id="category-tab">
+                <!-- 手机端筛选条件切换按钮 -->
+                <button class="filter-toggle-btn" id="categoryFilterToggleBtn">
+                    <i class="fas fa-filter"></i> 筛选条件
+                </button>
+                <!-- 分类筛选区域 -->
+                <div class="filter-section" id="categoryFilterSection">
+                    <div class="filter-group">
+                        <label for="levelFilter">按层级筛选：</label>
+                        <select id="levelFilter" class="form-select">
+                            <option value="">全部层级</option>
+                            <option value="21">一级分类 (21)</option>
+                            <option value="22">二级分类 (22)</option>
+                            <option value="30">三级分类 (30)</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="parentFilter">按父分类筛选：</label>
+                        <select id="parentFilter" class="form-select">
+                            <option value="">全部分类</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="searchInput">搜索分类：</label>
+                        <input type="text" id="searchInput" class="form-input" placeholder="输入分类名称或符号码">
+                    </div>
+                </div>
+
+                <!-- 分类列表 -->
+                <div class="category-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-list"></i> 分类列表</h2>
+                        <div class="category-stats">
+                            <span class="stat-item">总计: <span id="totalCount">0</span></span>
+                            <span class="stat-item">显示: <span id="displayCount">0</span></span>
+                        </div>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table class="category-table" id="categoryTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>分类名称</th>
+                                    <th>层级代码</th>
+                                    <th>符号码</th>
+                                    <th>完整符号</th>
+                                    <th>父分类</th>
+                                    <th>时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="categoryTableBody">
+                                <!-- 分类数据将通过JavaScript动态加载 -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 分类分页 -->
+                    <div class="pagination" id="categoryPagination">
+                        <button class="btn btn-secondary" id="categoryPrevPage" disabled>
+                            <i class="fas fa-chevron-left"></i> 上一页
+                        </button>
+                        <span class="page-info">
+                            第 <span id="categoryCurrentPage">1</span> 页 / 共 <span id="categoryTotalPages">1</span> 页
+                            (共 <span id="categoryTotalItems">0</span> 条记录)
+                        </span>
+                        <div class="page-size">
+                            <label for="categoryPageSizeSelect">每页显示：</label>
+                            <select id="categoryPageSizeSelect" class="form-input">
+                                <option value="10">10条</option>
+                                <option value="20" selected>20条</option>
+                                <option value="50">50条</option>
+                                <option value="100">100条</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-secondary" id="categoryNextPage" disabled>
+                            下一页 <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+
+                    <!-- 分类加载状态 -->
+                    <div class="loading" id="categoryLoadingSpinner" style="display: none;">
+                        <i class="fas fa-spinner fa-spin"></i> 加载中...
+                    </div>
+
+                    <!-- 分类空状态 -->
+                    <div class="empty-state" id="categoryEmptyState" style="display: none;">
+                        <i class="fas fa-folder-open"></i>
+                        <p>暂无分类数据</p>
+                        <button class="btn btn-primary" onclick="categoryManager.showAddModal()">
+                            <i class="fas fa-plus"></i> 创建第一个分类
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 地域管理模块 -->
+            <div class="tab-content" id="region-tab">
+                <!-- 手机端筛选条件切换按钮 -->
+                <button class="filter-toggle-btn" id="regionFilterToggleBtn">
+                    <i class="fas fa-filter"></i> 筛选条件
+                </button>
+                <!-- 地域筛选区域 -->
+                <div class="filter-section" id="regionFilterSection">
+                    <div class="filter-group">
+                        <label for="regionStatusFilter">按状态筛选：</label>
+                        <select id="regionStatusFilter" class="form-select">
+                            <option value="">所有状态</option>
+                            <option value="1">启用</option>
+                            <option value="0">停用</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="regionSearchInput">搜索地域：</label>
+                        <input type="text" id="regionSearchInput" class="form-input" placeholder="输入地域代码或名称">
+                    </div>
+                </div>
+
+                <!-- 地域列表 -->
+                <div class="region-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-map-markers"></i> 地域列表</h2>
+                        <div class="region-stats">
+                            <span class="stat-item">总计: <span id="regionTotalCount">0</span></span>
+                            <span class="stat-item">显示: <span id="regionDisplayCount">0</span></span>
+                        </div>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table class="category-table" id="regionTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>地域代码</th>
+                                    <th>地域名称</th>
+                                    <th>状态</th>
+                                    <th>排序序号</th>
+                                    <th>时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="regionTableBody">
+                                <!-- 地域数据将通过JavaScript动态加载 -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 地域分页 -->
+                    <div class="pagination" id="regionPagination">
+                        <button class="btn btn-secondary" id="regionPrevPage" disabled>
+                            <i class="fas fa-chevron-left"></i> 上一页
+                        </button>
+                        <span class="page-info">
+                            第 <span id="currentPage">1</span> 页 / 共 <span id="totalPages">1</span> 页
+                            (共 <span id="totalItems">0</span> 条记录)
+                        </span>
+                        <div class="page-size">
+                            <label for="regionPageSizeSelect">每页显示：</label>
+                            <select id="regionPageSizeSelect" class="form-input">
+                                <option value="10">10条</option>
+                                <option value="20" selected>20条</option>
+                                <option value="50">50条</option>
+                                <option value="100">100条</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-secondary" id="regionNextPage" disabled>
+                            下一页 <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+
+                    <!-- 地域加载状态 -->
+<div class="loading" id="regionLoadingSpinner" style="display: none;">
+    <i class="fas fa-spinner fa-spin"></i> 加载中...
+</div>
+
+<!-- 地域空状态 -->
+<div class="empty-state" id="regionEmptyState" style="display: none;">
+    <i class="fas fa-map"></i>
+    <p>暂无地域数据</p>
+    <button class="btn btn-primary" onclick="regionManager.showAddModal()">
+        <i class="fas fa-plus"></i> 创建第一个地域
+    </button>
+</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 新增/编辑分类模态框 -->
+    <div class="modal" id="categoryModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="categoryModalTitle"><i class="fas fa-plus"></i> 新增分类</h3>
+                <button class="modal-close" onclick="categoryManager.closeModal()">&times;</button>
+            </div>
+            <form id="categoryForm" class="modal-body">
+                <input type="hidden" id="categoryId">
+                
+                <div class="form-group">
+                    <label for="categoryName">分类名称 <span class="required">*</span></label>
+                    <input type="text" id="categoryName" class="form-input" required placeholder="请输入分类名称">
+                </div>
+
+                <div class="form-group">
+                    <label for="levelCode">层级代码 <span class="required">*</span></label>
+                    <select id="levelCode" class="form-select" required>
+                        <option value="">请选择层级</option>
+                        <option value="21">一级分类 (21)</option>
+                        <option value="22">二级分类 (22)</option>
+                        <option value="30">三级分类 (30)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="symbolCode">符号码 <span class="required">*</span></label>
+                    <input type="text" id="symbolCode" class="form-input" required placeholder="如: S, AA, C">
+                    <small class="form-help">符号码用于构建完整的分类路径</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="parentId">父分类</label>
+                    <select id="parentId" class="form-select">
+                        <option value="">无父分类（顶级分类）</option>
+                    </select>
+                    <small class="form-help">选择父分类后会自动验证层级关系</small>
+                </div>
+
+                <div class="form-group" id="fullSymbolPreview" style="display: none;">
+                    <label>完整符号预览</label>
+                    <div class="symbol-preview" id="symbolPreviewText"></div>
+                </div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="categoryManager.closeModal()">取消</button>
+                <button type="submit" form="categoryForm" class="btn btn-primary" id="categorySubmitBtn">
+                    <i class="fas fa-save"></i> 保存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增/编辑地域模态框 -->
+    <div class="modal" id="regionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="regionModalTitle"><i class="fas fa-plus"></i> 新增地域</h3>
+                <button class="modal-close" onclick="regionManager.closeModal()">&times;</button>
+            </div>
+            <form id="regionForm" class="modal-body">
+                <input type="hidden" id="regionId">
+                
+                <div class="form-group">
+                    <label for="regionCode">地域代码 <span class="required">*</span></label>
+                    <input type="text" id="regionCode" class="form-input" required placeholder="如: GZ, SH, BJ">
+                    <small class="form-help">地域唯一标识，不可重复</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="regionName">地域名称 <span class="required">*</span></label>
+                    <input type="text" id="regionName" class="form-input" required placeholder="请输入地域名称">
+                </div>
+
+                <div class="form-group">
+                    <label for="regionSortOrder">排序序号</label>
+                    <input type="number" id="regionSortOrder" class="form-input" placeholder="输入排序序号（可选）">
+                </div>
+
+                <div class="form-group">
+                    <label for="regionNotes">备注</label>
+                    <textarea id="regionNotes" class="form-input" rows="3" placeholder="输入备注信息（可选）"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="regionStatus">状态</label>
+                    <select id="regionStatus" class="form-select">
+                        <option value="1">启用</option>
+                        <option value="0">停用</option>
+                    </select>
+                </div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="regionManager.closeModal()">取消</button>
+                <button type="submit" form="regionForm" class="btn btn-primary" id="regionSubmitBtn">
+                    <i class="fas fa-save"></i> 保存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认模态框（通用） -->
+    <div class="modal" id="deleteModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-triangle text-danger"></i> 确认删除</h3>
+                <button class="modal-close" onclick="closeDeleteModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>确定要删除 "<span id="deleteItemName"></span>" 吗？</p>
+                <p class="text-warning"><i class="fas fa-info-circle"></i> 此操作不可撤销，请谨慎操作。</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">取消</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+                    <i class="fas fa-trash"></i> 确认删除
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 面包屑导航模态框 -->
+    <div class="modal" id="breadcrumbModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-route"></i> 分类路径</h3>
+                <button class="modal-close" onclick="closeBreadcrumbModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="breadcrumb-container" id="breadcrumbContainer">
+                    <!-- 面包屑导航将在这里显示 -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeBreadcrumbModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 消息提示 -->
+    <div class="toast" id="toast">
+        <div class="toast-content">
+            <span class="toast-icon"></span>
+            <span class="toast-message"></span>
+        </div>
+    </div>
+
+    <!-- 登录弹窗 -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3><i class="fas fa-sign-in-alt"></i> 登录</h3>
+                <button class="modal-close" onclick="closeLoginModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="loginError" class="alert alert-error" style="display: none;"></div>
+                <div class="form-group">
+                    <label for="loginUsername">用户名</label>
+                    <input type="text" id="loginUsername" class="form-input" placeholder="请输入用户名">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">密码</label>
+                    <input type="password" id="loginPassword" class="form-input" placeholder="请输入密码">
+                </div>
+                <button type="button" class="btn btn-primary" style="width: 100%;" onclick="doLogin()">
+                    <i class="fas fa-sign-in-alt"></i> 登录
+                </button>
+                <p style="text-align: center; margin-top: 12px; font-size: 14px; color: #666;">
+                    还没有账号？<a href="register.html" style="color: #667eea; text-decoration: none;">立即注册</a>
+                </p>
+                <div class="divider" style="margin: 16px 0;"><span>或</span></div>
+                <button type="button" class="feishu-btn" style="width: 100%;" onclick="loginWithFeishu()">
+                    <i class="fas fa-comments"></i> 飞书账号登录
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/env-config.js"></script>
+    <script src="js/api.js?v=1.0.7"></script>
+    <script src="js/app.js"></script>
+    <script src="js/diyu.js"></script>
+    <script>
+        // 检查登录状态
+        function checkLoginStatus() {
+            const apiClient = window.apiClient;
+            if (!apiClient.isLoggedIn()) {
+                document.getElementById('loginSection').style.display = 'block';
+                document.getElementById('userInfo').style.display = 'none';
+                if (document.getElementById('userManageLink')) {
+                    document.getElementById('userManageLink').style.display = 'none';
+                }
+                return false;
+            }
+            const user = apiClient.getCurrentUserInfo();
+            if (user) {
+                document.getElementById('loginSection').style.display = 'none';
+                document.getElementById('userInfo').style.display = 'flex';
+                document.getElementById('userName').textContent = user.real_name || user.username;
+                if (user.roles && user.roles.length > 0) {
+                    document.getElementById('userRoles').textContent = user.roles.join(', ');
+                    if (user.roles.includes('admin')) {
+                        if (document.getElementById('userManageLink')) {
+                            document.getElementById('userManageLink').style.display = '';
+                        }
+                    } else {
+                        if (document.getElementById('userManageLink')) {
+                            document.getElementById('userManageLink').style.display = 'none';
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        window.showLoginModal = function() {
+            document.getElementById('loginModal').classList.add('show');
+            document.getElementById('loginError').style.display = 'none';
+        };
+
+        window.closeLoginModal = function() {
+            document.getElementById('loginModal').classList.remove('show');
+        };
+
+        window.doLogin = async function() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const errorDiv = document.getElementById('loginError');
+            const apiClient = window.apiClient;
+
+            if (!username || !password) {
+                errorDiv.textContent = '请输入用户名和密码';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            try {
+                const result = await apiClient.login(username, password);
+                apiClient.setToken(result.token);
+                apiClient.setCurrentUser(result.user);
+                closeLoginModal();
+                checkLoginStatus();
+                location.reload();
+            } catch (error) {
+                errorDiv.textContent = error.message || '登录失败';
+                errorDiv.style.display = 'block';
+            }
+        };
+
+        window.loginWithFeishu = async function() {
+            const apiClient = window.apiClient;
+            try {
+                const result = await apiClient.getFeishuLoginUrl();
+                if (result.url) {
+                    window.location.href = result.url;
+                }
+            } catch (error) {
+                const errorDiv = document.getElementById('loginError');
+                errorDiv.textContent = '飞书登录暂不可用';
+                errorDiv.style.display = 'block';
+            }
+        };
+
+        window.logout = function() {
+            const apiClient = window.apiClient;
+            apiClient.logout();
+            document.getElementById('loginSection').style.display = 'block';
+            document.getElementById('userInfo').style.display = 'none';
+        };
+
+        // 检查登录状态（不跳转）
+        checkLoginStatus();
+
+        // 标签切换功能
+        document.querySelectorAll('.tab-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                // 移除所有活跃状态
+                document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+                
+                // 设置当前活跃状态
+                button.classList.add('active');
+                const tabId = button.getAttribute('data-tab');
+                document.getElementById(tabId).classList.add('active');
+                
+                // 切换时刷新对应模块数据
+                if (tabId === 'category-tab' && window.categoryManager) {
+                    categoryManager.loadCategories();
+                } else if (tabId === 'region-tab' && window.regionManager) {
+                    regionManager.loadRegions();
+                }
+            });
+        });
+
+        // 全局删除模态框控制
+        let currentDeleteType = null; // 'category' 或 'region'
+        let currentDeleteId = null;
+
+        window.showDeleteModal = (id, name, type) => {
+            currentDeleteId = id;
+            currentDeleteType = type;
+            document.getElementById('deleteItemName').textContent = name;
+            document.getElementById('deleteModal').classList.add('show');
+        };
+
+        window.closeDeleteModal = () => {
+            document.getElementById('deleteModal').classList.remove('show');
+            currentDeleteId = null;
+            currentDeleteType = null;
+        };
+
+        document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+            if (!currentDeleteId || !currentDeleteType) return;
+            
+            try {
+                if (currentDeleteType === 'category' && window.categoryManager) {
+                    await categoryManager.confirmDelete(currentDeleteId);
+                } else if (currentDeleteType === 'region' && window.regionManager) {
+                    await regionManager.confirmDelete(currentDeleteId);
+                }
+                closeDeleteModal();
+            } catch (error) {
+                console.error('删除失败:', error);
+            }
+        });
+
+        // 面包屑模态框控制
+        window.closeBreadcrumbModal = () => {
+            document.getElementById('breadcrumbModal').classList.remove('show');
+        };
+
+        // 顶部刷新按钮
+        document.getElementById('refreshBtn').addEventListener('click', () => {
+            const activeTab = document.querySelector('.tab-btn.active').getAttribute('data-tab');
+            if (activeTab === 'category-tab' && window.categoryManager) {
+                categoryManager.loadCategories();
+            } else if (activeTab === 'region-tab' && window.regionManager) {
+                regionManager.loadRegions();
+            }
+        });
+
+        // 新增按钮绑定
+        document.getElementById('addCategoryBtn').addEventListener('click', () => {
+            if (window.categoryManager) {
+                categoryManager.showAddModal();
+            }
+        });
+
+        document.getElementById('addRegionBtn').addEventListener('click', () => {
+            if (window.regionManager) {
+                regionManager.showAddModal();
+            }
+        });
+
+        // 手机端筛选条件切换
+        const categoryFilterToggleBtn = document.getElementById('categoryFilterToggleBtn');
+        const categoryFilterSection = document.getElementById('categoryFilterSection');
+        if (categoryFilterToggleBtn && categoryFilterSection) {
+            categoryFilterToggleBtn.addEventListener('click', function() {
+                categoryFilterSection.classList.toggle('show');
+                const icon = categoryFilterToggleBtn.querySelector('i');
+                if (categoryFilterSection.classList.contains('show')) {
+                    icon.classList.remove('fa-filter');
+                    icon.classList.add('fa-times');
+                    categoryFilterToggleBtn.innerHTML = '<i class="fas fa-times"></i> 收起筛选';
+                } else {
+                    icon.classList.remove('fa-times');
+                    icon.classList.add('fa-filter');
+                    categoryFilterToggleBtn.innerHTML = '<i class="fas fa-filter"></i> 筛选条件';
+                }
+            });
+        }
+
+        const regionFilterToggleBtn = document.getElementById('regionFilterToggleBtn');
+        const regionFilterSection = document.getElementById('regionFilterSection');
+        if (regionFilterToggleBtn && regionFilterSection) {
+            regionFilterToggleBtn.addEventListener('click', function() {
+                regionFilterSection.classList.toggle('show');
+                const icon = regionFilterToggleBtn.querySelector('i');
+                if (regionFilterSection.classList.contains('show')) {
+                    icon.classList.remove('fa-filter');
+                    icon.classList.add('fa-times');
+                    regionFilterToggleBtn.innerHTML = '<i class="fas fa-times"></i> 收起筛选';
+                } else {
+                    icon.classList.remove('fa-times');
+                    icon.classList.add('fa-filter');
+                    regionFilterToggleBtn.innerHTML = '<i class="fas fa-filter"></i> 筛选条件';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

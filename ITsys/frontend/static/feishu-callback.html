@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>飞书登录处理中...</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: #f5f5f5;
+        }
+        .container {
+            text-align: center;
+            padding: 40px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #e0e0e0;
+            border-top-color: #4A90D9;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .success {
+            color: #52c41a;
+            font-size: 48px;
+        }
+        .error {
+            color: #ff4d4f;
+            font-size: 48px;
+        }
+        h2 { margin: 0 0 10px; color: #333; }
+        p { color: #666; margin: 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="spinner"></div>
+        <h2>正在处理飞书登录...</h2>
+        <p>请稍候</p>
+    </div>
+
+    <script>
+        async function handleCallback() {
+            const params = new URLSearchParams(window.location.search);
+            const code = params.get('code');
+            const state = params.get('state');
+
+            if (!code) {
+                showError('未获取到授权码');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/auth/feishu/callback?code=' + code + (state ? '&state=' + state : ''));
+                const data = await response.json();
+
+                if (data.token) {
+                    localStorage.setItem('feishu_token', data.token);
+                    localStorage.setItem('feishu_user', JSON.stringify(data.user));
+                    showSuccess();
+                    setTimeout(() => window.close(), 1500);
+                } else {
+                    showError(data.message || '登录失败');
+                }
+            } catch (e) {
+                showError('网络错误');
+            }
+        }
+
+        function showSuccess() {
+            document.querySelector('.container').innerHTML = 
+                '<div class="success">✓</div><h2>登录成功</h2><p>正在关闭窗口...</p>';
+        }
+
+        function showError(msg) {
+            document.querySelector('.container').innerHTML = 
+                '<div class="error">✕</div><h2>登录失败</h2><p>' + msg + '</p>';
+        }
+
+        handleCallback();
+    </script>
+</body>
+</html>
